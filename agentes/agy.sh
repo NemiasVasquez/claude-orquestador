@@ -1,8 +1,8 @@
-# Antigravity CLI (Gemini y, con cuota de Google, Claude y GPT-OSS).
+# Antigravity CLI. Dos cuotas: Gemini (gemini-*) y Claude+GPT-OSS (claude-*, gpt-oss-*); una agotada no corta la otra.
 AGY=${AGY:-$(command -v agy.exe || command -v agy || echo "${LOCALAPPDATA:-$HOME/AppData/Local}/agy/bin/agy.exe")}
 BIN=$AGY
 MODELO_DEF=${AGY_MODELO:-gemini-3.8-flash-medium}
-ESCALA=${AGY_ESCALA:-"gemini-3.8-flash-low gemini-3.8-flash-medium gemini-3.8-flash-high claude-sonnet-5-5-high claude-opus-5-5-high"}
+ESCALA=${AGY_ESCALA:-"gemini-3.8-flash-low gemini-3.8-flash-medium gemini-3.8-flash-high gemini-4-argon-high claude-sonnet-5-5-high claude-opus-5-5-high"}
 INSTALAR="Instala Antigravity CLI desde la web de Google Antigravity y corre 'agy install'"
 LOGIN="agy (inicia sesión con Google la primera vez)"
 FUERTE="código y UI, navegador (Playwright MCP), refactors grandes"

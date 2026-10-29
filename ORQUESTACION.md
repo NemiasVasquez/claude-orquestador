@@ -34,9 +34,14 @@ verificación habituales.
 |---|---|---|---|
 | Mecánica: renombrar, docs, pruebas simples | `gemini-3.8-flash-low` | `opencode/big-pickle` | defecto |
 | Un módulo con pruebas, UI normal | `gemini-3.8-flash-medium` | `opencode/big-pickle` | defecto |
-| Difícil: dinero, concurrencia, seguridad, algoritmos, refactor grande | — | — | **`codex`** (`@high`) |
-| Falló dos veces | `claude-sonnet-5-5-high` (cuota de Google) | `opencode/nemotron-3-ultra-free` | `codex` (`@high`) |
-| Último recurso antes de Claude | — | — | `codex` `@xhigh` |
+| Difícil: dinero, concurrencia, seguridad, algoritmos, refactor grande | `gemini-4-argon-high` si no hay codex | — | **`codex`** (`@high`) |
+| Falló dos veces | `gemini-4-argon-high` → `claude-sonnet-5-5-high` | `opencode/nemotron-3-ultra-free` | `codex` (`@high`) |
+| Último recurso antes de Claude | `claude-opus-5-5-high` | — | `codex` `@xhigh` |
+
+- **agy tiene dos cuotas separadas:** Gemini (`gemini-*`) por un lado, y Claude + GPT-OSS (`claude-*`, `gpt-oss-*`)
+  por otro. Un `quota reached` con un modelo `claude-*` **no** agota agy: reintenta con `gemini-4-argon-high` en el
+  mismo agente antes de cambiar de agente (y al revés). Para saber qué familia tiene cuota sin gastar una tarea:
+  `bash scripts/consultar.sh agy "Responde solo: ok" <modelo>`.
 
 - **Codex**: el modelo se escribe `<modelo>@<esfuerzo>`; `@high` (defecto) y `@xhigh` usan el modelo de
   `~/.codex/config.toml`. Gasta la cuota de ChatGPT: no lo uses para lo mecánico.
