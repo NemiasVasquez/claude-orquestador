@@ -48,6 +48,8 @@ const VERIFICACION = ["git status", "git diff", "git log", "npm test", "npm run 
   "npm run typecheck", "npm run check", "pnpm test", "pnpm lint", "pnpm build", "pnpm typecheck", "pnpm check",
   "yarn test", "yarn build", "bun test", "npx tsc --noEmit", "npx vitest run", "npx playwright test", "node --test",
   "pytest", "python -m pytest", "go test ./...", "cargo test", "dotnet test"];
+// En Windows agy corre npm.cmd/npx.cmd/pnpm.cmd (PowerShell bloquea los .ps1) y solo acepta comandos exactos.
+if (WIN) VERIFICACION.push(...VERIFICACION.filter(c => /^(npm|npx|pnpm) /.test(c)).map(c => c.replace(/^(\w+)/, "$1.cmd")));
 const hecho = [];
 
 // mcpServers {command,args} — formato de agy, Gemini CLI y Qwen.
