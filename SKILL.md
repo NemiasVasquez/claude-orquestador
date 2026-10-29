@@ -80,6 +80,8 @@ agente para lo complejo; lo rutinario va a los gratuitos para no gastar la cuota
    ```
    Escalado: mismo modelo (`-`) una vez → `+` (siguiente modelo de la escala) → `codex` (4.º argumento; sigue
    en el mismo worktree) → `codex` con `+` (`@xhigh`) → Claude. Si la tarea ya era de Codex: `-` → `+` → Claude.
+   **Cuota en agy:** Gemini y Claude/GPT-OSS tienen cuotas separadas; si un `claude-*` da `quota reached`, reintenta en
+   agy con `gemini-4-argon-high` (y al revés) antes de descartar agy (ORQUESTACION.md § 2).
 5. **Integrar:** `git merge --no-ff agente/<ID>` en la rama base, actualiza el tablero de ESTADO.md y
    `bash $S/scripts/limpiar.sh <ID>`.
 
