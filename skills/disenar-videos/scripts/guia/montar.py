@@ -1,4 +1,4 @@
-"""Monta la grabación de guia.mjs: python montar.py <carpeta> [--foto s1,s2,...]
+"""Monta la grabación de guia.mjs: python montar.py <carpeta> [--musica pista.mp3] [--foto s1,s2,...]
 Salen <id>.mp4 (1080p, 30 fps, capítulos y voz a -16 LUFS), <id>.srt y capitulos.txt."""
 import bisect, json, os, pathlib, re, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -10,6 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 W, H, FPS = 1920, 1080, 30
 VX, VY, VW, VH = 160, 52, 1600, 900  # ventana de la app; debajo van los subtítulos
 RADIO, FUNDIDO = 18, 0.4
+ENTRADA, SALIDA = 1.2, 3.0  # la música sola, antes y después de la voz
 D = pathlib.Path(sys.argv[1])
 L = json.load(open(D / "linea.json", encoding="utf8"))
 M = L["marca"]
@@ -32,6 +33,22 @@ def fuente(tam, peso):
 @lru_cache(12)
 def leer(ruta):
     return cv2.imdecode(np.fromfile(ruta, np.uint8), cv2.IMREAD_COLOR)
+
+# --- Nada se encima: un resaltado acaba cuando empieza otro, cuando hay un clic o cuando cambia lo que enmarca
+def cambia(a, b, caja):
+    A, B = leer(a), leer(b); e = A.shape[1] / L["vista"]["width"]
+    x, y, w, h = [max(0, int(n * e)) for n in caja]
+    return cv2.absdiff(A[y:y + h:4, x:x + w:4], B[y:y + h:4, x:x + w:4]).mean() > 6
+
+def ordenar(s):
+    ev = s["eventos"]; marcos = [e for e in ev if e["e"] == "marco"]; fotos = [e for e in ev if e["e"] == "img"]
+    for i, m in enumerate(marcos):
+        fin = min([m["t"] + m["dur"], s["fin"]] + [x["t"] for x in marcos[i + 1:i + 2]] + [x["t"] for x in ev if x["e"] == "clic" and x["t"] > m["t"]])
+        vista = [f for f in fotos if f["t"] <= m["t"]][-1]["img"]
+        for f in fotos:
+            if m["t"] < f["t"] < fin and cambia(vista, f["img"], m["caja"]): fin = f["t"]; break
+        m["dur"] = fin - m["t"]
+    s["eventos"] = [e for e in ev if e["e"] != "marco" or e["dur"] >= 0.6]
 
 # --- Subtítulos: frases cortas, con el tiempo real de sus palabras
 def subtitulos():
@@ -138,15 +155,23 @@ def ultimo(ev, t):
     return i
 
 def imagen(ev, t):
-    i = max(0, ultimo(ev, t)); e = ev[i]; im = leer(e["img"])
-    k = (t - e["t"]) / e["dur"] if e["dur"] else 1
-    return cv2.addWeighted(leer(ev[i - 1]["img"]), 1 - k, im, k, 0) if i and k < 1 else im
+    return leer(ev[max(0, ultimo(ev, t))]["img"])  # corte directo: un fundido encima los textos de las dos pantallas
 
 def interpola(ev, t, defecto, curva):
     i = ultimo(ev, t)
     if i < 0: return ev[0]["de"] if ev else defecto
     e = ev[i]; k = curva(min(1, (t - e["t"]) / e["dur"]))
     return [a + (b - a) * k for a, b in zip(e["de"], e["a"])]
+
+REPOSO = 1.8
+def cursor_visible(ev, t):
+    """El cursor se desvanece en reposo para no tapar el texto."""
+    if not ev["cursor"]: return 0
+    pasados = [e for e in ev["cursor"] + ev["clic"] if e["t"] <= t]
+    if not pasados: return 0
+    quieto_desde = max(e["t"] + e.get("dur", 0.4) for e in pasados)
+    mov = [e for e in ev["cursor"] if e["t"] <= t][-1]
+    return min(1, max(0, 1 - (t - quieto_desde - REPOSO) / 0.3)) if t >= mov["t"] + mov["dur"] else min(1, (t - mov["t"]) / 0.12)
 
 def escena(s, t):
     if "ev" not in s:
@@ -168,21 +193,29 @@ def escena(s, t):
         v = marco(v, tuple(round(n) for n in (*en(cx - q, cy - q), *en(cx + cw + q, cy + ch + q))), op)
     lienzo = fondo(s.get("capitulo")).copy()
     lienzo[VY:VY + VH, VX:VX + VW] = redondear(v, lienzo[VY:VY + VH, VX:VX + VW])
-    if ev["cursor"]:
+    visto = cursor_visible(ev, t)
+    if visto > 0:
         cx, cy = en(*interpola(ev["cursor"], t, None, frena)); cx, cy = cx + VX, cy + VY
         for e in ev["clic"]:
             q = (t - e["t"]) / 0.5
             if 0 <= q < 1:
                 capa = lienzo.copy(); cv2.circle(capa, (int(cx), int(cy)), int(12 + 46 * frena(q)), bgr(M["acento"]), -1, cv2.LINE_AA)
                 cv2.addWeighted(capa, 0.5 * (1 - q), lienzo, 1 - 0.5 * (1 - q), 0, lienzo)
-        if VX - 5 < cx < VX + VW and VY - 5 < cy < VY + VH: pegar(lienzo, flecha(), int(cx) - 4, int(cy) - 3)
+        if VX - 5 < cx < VX + VW and VY - 5 < cy < VY + VH: pegar(lienzo, flecha(), int(cx) - 4, int(cy) - 3, visto)
     return lienzo
 
+for s in L["escenas"]: ordenar(s)
 INICIOS = [s["ini"] for s in L["escenas"]]
 def quieto(s, t0, t):
     """¿Se ve igual en t que en t0? Nada empieza ni está en curso entre ambos."""
     if t < s["ini"] + FUNDIDO + 0.05 or t0 < s["ini"]: return False
-    return not any(e["t"] <= t and e["t"] + (e["dur"] + 0.04 if "dur" in e else 0.55) >= t0 for e in s["eventos"])
+    for e in s["eventos"]:
+        fin = e["t"] + (e["dur"] if "dur" in e else 0.55)
+        if e["t"] <= t and fin + 0.04 >= t0: return False
+        if e["e"] in ("cursor", "clic") and e["t"] <= t:  # el cursor se está desvaneciendo
+            r = e["t"] + e.get("dur", 0.4) + REPOSO
+            if r - 0.04 <= t and r + 0.38 >= t0: return False
+    return True
 
 previo = {}
 def base(t):
@@ -194,7 +227,12 @@ def base(t):
         previo["t"] = t
         return previo["c"]
     c = escena(s, t); k = (t - s["ini"]) / FUNDIDO
-    if i and k < 1: c = cv2.addWeighted(escena(L["escenas"][i - 1], s["ini"]), 1 - suave(k), c, suave(k), 0)
+    if i and k < 1:
+        antes = escena(L["escenas"][i - 1], s["ini"])
+        if cv2.absdiff(antes[::8, ::8], c[::8, ::8]).mean() < 3: c = cv2.addWeighted(antes, 1 - k, c, k, 0)
+        else:  # pantallas distintas: pasa por un color liso, sin encimar textos
+            liso = np.full_like(c, bgr(M["primario"] if s.get("oscura") else M["lienzo"]))
+            c = cv2.addWeighted(antes, 1 - 2 * k, liso, 2 * k, 0) if k < 0.5 else cv2.addWeighted(liso, 2 - 2 * k, c, 2 * k - 1, 0)
     if sub: pegar(c, rotulo(sub[1], s.get("oscura", False)), 0, 957, entra)
     previo.update(clave=clave, entra=entra, t=t, c=c)
     return c
@@ -209,7 +247,7 @@ def tramo(n, a, b):
     p = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
         "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
         "-c:v", "libx264", "-preset", "fast", "-crf", "19", "-pix_fmt", "yuv420p", "-threads", "2", "-g", "60", str(sal)], stdin=subprocess.PIPE)
-    for f in range(a, b): p.stdin.write(cuadro(f / FPS).tobytes())
+    for f in range(a, b): p.stdin.write(cuadro(min(max(0, f / FPS - ENTRADA), L["dur"] - 0.04)).tobytes())
     p.stdin.close()
     if p.wait(): raise RuntimeError("ffmpeg")
     return sal
@@ -221,6 +259,34 @@ def audio():
         i = int(v["ini"] * sr); x = x[:len(pista) - i]; pista[i:i + len(x)] += x
     pista.tofile(D / "voz.f32")
 
+def mezclar(musica):
+    """Voz a -16 LUFS; la música la acompaña 18 dB por debajo y sube solo cuando nadie habla."""
+    sr = 48000; largo = int((L["dur"] + ENTRADA + SALIDA) * sr)
+    pcm = lambda *a: np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", *a, "-ar", str(sr), "-ac", "2", "-f", "f32le", "-"], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2)
+    v = pcm("-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", str(D / "voz.f32"), "-af", "loudnorm=I=-16:TP=-1.5:LRA=11")
+    mezcla = np.zeros((largo, 2), np.float32); i = int(ENTRADA * sr); v = v[:largo - i]; mezcla[i:i + len(v)] = v
+    if musica:
+        # Pareja y sin competir con las consonantes de la voz
+        m = pcm("-i", musica, "-af", "silenceremove=start_periods=1:start_threshold=-45dB,acompressor=threshold=-28dB:ratio=3:attack=80:release=900,equalizer=f=2500:t=o:w=2:g=-5,loudnorm=I=-16:TP=-1.5:LRA=7")
+        r = np.sqrt((m[:len(m) // sr * sr].reshape(-1, sr * 2) ** 2).mean(1)); firme = np.nonzero(r > np.median(r) * 0.5)[0]
+        m = m[:(firme[-1] + 1) * sr]  # sin el final apagado de la pista: el cierre lo hace el video
+        while len(m) < largo:  # si es corta, se une consigo misma con un fundido de 4 s
+            n = 4 * sr; r = np.linspace(0, 1, n)[:, None]
+            m = np.vstack([m[:-n], m[-n:] * np.cos(r * np.pi / 2) + m[:n] * np.sin(r * np.pi / 2), m[n:]]).astype(np.float32)
+        t = np.arange(largo) / sr
+        puntos = [(0, -60), (0.8, -12), (ENTRADA - 0.1, -13)]
+        tramos = []
+        for x in L["voces"]:
+            a, b = x["ini"] + ENTRADA, x["ini"] + x["dur"] + ENTRADA
+            if tramos and a - tramos[-1][1] < 2: tramos[-1][1] = b  # una pausa corta no la hace subir y bajar
+            else: tramos.append([a, b])
+        for a, b in tramos: puntos += [(a + 0.25, -18), (b + 0.1, -18), (b + 0.9, -13)]
+        fin = largo / sr
+        puntos = [p for p in puntos if p[0] < fin - 2] + [(fin - 1.9, -14), (fin, -60)]
+        g = np.interp(t, *zip(*sorted(puntos)))
+        mezcla += m[:largo] * (10 ** (g / 20))[:, None].astype(np.float32)
+    mezcla.tofile(D / "mezcla.f32")
+
 def marca_srt(s): return f"{int(s // 3600):02}:{int(s // 60) % 60:02}:{int(s) % 60:02},{int(s * 1000) % 1000:03}"
 
 if __name__ == "__main__":
@@ -231,21 +297,21 @@ if __name__ == "__main__":
         while len(c) % 2: c.append(np.zeros_like(c[0]))
         cv2.imencode(".jpg", np.vstack([np.hstack(c[i:i + 2]) for i in range(0, len(c), 2)]))[1].tofile(D / "control.jpg")
         sys.exit()
-    (D / f"{L['id']}.srt").write_text("\n".join(f"{i}\n{marca_srt(a)} --> {marca_srt(b)}\n{x}\n" for i, (a, b, x) in enumerate(SUBS, 1)), encoding="utf8")
+    (D / f"{L['id']}.srt").write_text("\n".join(f"{i}\n{marca_srt(a + ENTRADA)} --> {marca_srt(b + ENTRADA)}\n{x}\n" for i, (a, b, x) in enumerate(SUBS, 1)), encoding="utf8")
     caps = [s for s in L["escenas"] if s.get("capitulo")]
-    (D / "capitulos.txt").write_text("\n".join(f"{int(s['ini'] // 60)}:{int(s['ini'] % 60):02} {s['capitulo']}" for s in caps), encoding="utf8")
+    (D / "capitulos.txt").write_text("\n".join(f"{int((s['ini'] + ENTRADA) // 60)}:{int((s['ini'] + ENTRADA) % 60):02} {s['capitulo']}" for s in caps), encoding="utf8")
     meta = ";FFMETADATA1\ntitle=" + L["titulo"] + "\n"
     for i, s in enumerate(caps):
-        fin = caps[i + 1]["ini"] if i + 1 < len(caps) else L["dur"]
-        meta += f"[CHAPTER]\nTIMEBASE=1/1000\nSTART={int(s['ini'] * 1000)}\nEND={int(fin * 1000)}\ntitle={s['capitulo']}\n"
+        fin = caps[i + 1]["ini"] if i + 1 < len(caps) else L["dur"] + SALIDA
+        meta += f"[CHAPTER]\nTIMEBASE=1/1000\nSTART={int((s['ini'] + ENTRADA) * 1000)}\nEND={int((fin + ENTRADA) * 1000)}\ntitle={s['capitulo']}\n"
     (D / "meta.txt").write_text(meta, encoding="utf8")
-    total = int(L["dur"] * FPS); n = max(1, min(6, (os.cpu_count() or 4) // 2)); c = [round(total * i / n) for i in range(n + 1)]
+    total = int((L["dur"] + ENTRADA + SALIDA) * FPS); n = max(1, min(6, (os.cpu_count() or 4) // 2)); c = [round(total * i / n) for i in range(n + 1)]
     with ProcessPoolExecutor(n) as pool:
         tramos = list(pool.map(tramo, range(n), c[:-1], c[1:]))
-    audio()
+    audio(); mezclar(sys.argv[sys.argv.index("--musica") + 1] if "--musica" in sys.argv else None)
     (D / "tramos.txt").write_text("".join(f"file '{p.name}'\n" for p in tramos))
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-i", "tramos.txt", "-f", "f32le", "-ar", "48000", "-ac", "1", "-i", "voz.f32", "-i", "meta.txt",
-        "-map", "0:v", "-map", "1:a", "-map_metadata", "2", "-map_chapters", "2", "-c:v", "copy", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "160k",
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-i", "tramos.txt", "-f", "f32le", "-ar", "48000", "-ac", "2", "-i", "mezcla.f32", "-i", "meta.txt",
+        "-map", "0:v", "-map", "1:a", "-map_metadata", "2", "-map_chapters", "2", "-c:v", "copy", "-af", "alimiter=limit=0.84:level=0", "-c:a", "aac", "-b:a", "192k",
         "-shortest", "-movflags", "+faststart", f"{L['id']}.mp4"], cwd=D, check=True)
-    for p in [*tramos, D / "voz.f32", D / "tramos.txt"]: p.unlink()
+    for p in [*tramos, D / "voz.f32", D / "mezcla.f32", D / "tramos.txt"]: p.unlink()
     print(f"{L['id']}.mp4 listo: {L['dur']:.0f} s")

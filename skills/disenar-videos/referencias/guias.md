@@ -17,7 +17,7 @@ python -m venv <temporal>/v && <temporal>/v/Scripts/python -m pip install -r $G/
 # Desde el proyecto (usa su @playwright/test):
 PYTHON=<temporal>/v/Scripts/python.exe node $G/guia.mjs docs/videos/<guion>.mjs <salida> --sin-video   # solo graba
 $PYTHON $G/montar.py <salida>/<id> --foto 5,20,42   # hoja de control: control.jpg
-$PYTHON $G/montar.py <salida>/<id>                  # <id>.mp4, <id>.srt y capitulos.txt
+$PYTHON $G/montar.py <salida>/<id> --musica pista.mp3   # <id>.mp4, <id>.srt y capitulos.txt
 ```
 
 ## Guion
@@ -50,6 +50,12 @@ reemplazos?, fotosCelular?, escenas }`
 5. **Revisión de textos:** un agente (`consultar.sh`) lee solo la narración, como la oiría quien no conoce la app.
 6. **Licencia de la voz:** `edge-tts` usa el lector de Microsoft Edge, sin contrato. Sirve para guías internas; para
    publicidad o venta, usar Azure Speech u otra voz con licencia.
+
+7. **Música:** solo CC0 o con licencia comprobada en la página de la pista (`opengameart.org` indica la licencia de cada
+   una). Elegir una pareja, sin golpes marcados ni voces. `montar.py` la deja 18 dB por debajo de la voz, la sube solo
+   cuando nadie habla y la usa sola 1,2 s al inicio y 3 s al final. Probada: "Calm Ambient 3" de cynicmusic (CC0).
+8. **Nada encimado:** `montar.py` corta un resaltado cuando empieza otro o cambia la pantalla, corta directo al cambiar de
+   pantalla, pasa por un color liso entre escenas y desvanece el cursor en reposo.
 
 ## Validación
 
