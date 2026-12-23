@@ -1,6 +1,6 @@
 ---
 name: disenar-videos
-description: Diseña videos publicitarios verticales (TikTok, Reels, Stories) con la línea gráfica del proyecto - referencias de anuncios en video, guion de 15-20 s, escenas animadas en Figma Motion con los componentes de la marca, clip real de la app y montaje con ffmpeg. Usar cuando se pida un video, reel, TikTok, anuncio en video, video promocional, "animar un post" o "un video como el de bienvenida". Claude escribe el guion, arma y anima en Figma y valida fotogramas; los agentes investigan referencias y redactan textos.
+description: "Crea videos de dos tipos. (1) Guías y tutoriales de una plataforma, horizontales, con voz en off, zoom, cursor, resaltados, subtítulos y capítulos, grabados de la app real. (2) Anuncios verticales (TikTok, Reels, Stories) con la línea gráfica del proyecto, escenas en Figma Motion y montaje con ffmpeg. Usar cuando se pida un video, tutorial, guía en video, video explicativo, capacitación, demo de la app, reel, TikTok, anuncio en video, video promocional, \"animar un post\" o \"un video como el de bienvenida\". Claude escribe el guion y valida fotogramas; los agentes investigan referencias y revisan textos."
 ---
 
 # Diseñar videos (referencias → Figma Motion → MP4)
@@ -8,6 +8,13 @@ description: Diseña videos publicitarios verticales (TikTok, Reels, Stories) co
 La misma lógica que `disenar-posts`, con tiempo: cada escena es una pieza de la línea gráfica que además se mueve.
 Claude decide el guion, arma, anima y valida mirando fotogramas. Los agentes buscan referencias y redactan los textos
 (`orquestar-agentes`). `$S` = `~/.claude/skills/orquestar-agentes`; esta skill = `~/.claude/skills/disenar-videos`.
+
+## Elige el tipo de video
+
+| Pedido | Camino |
+|---|---|
+| Guía, tutorial, capacitación, "explica cómo se usa", demo con voz | **[referencias/guias.md](referencias/guias.md)**. No necesita Figma ni línea gráfica de marketing: usa el logo, los colores y la fuente de la app. El resto de esta página no aplica |
+| Anuncio, reel, TikTok, promoción | Lo que sigue en esta página |
 
 ## Configuración del proyecto (obligatoria)
 
@@ -66,6 +73,7 @@ referencia aprobado, no sirve.
 
 ## Referencias
 
+- `referencias/guias.md` y `scripts/guia/`: videos guía con voz grabados de la app real.
 - `referencias/montaje.md`: herramientas, búsqueda de referencias, animación por tipo de elemento, comandos de ffmpeg y
   entrega.
 - `plantillas/movimiento.md`: sección "Movimiento (video)" para la línea gráfica del proyecto.

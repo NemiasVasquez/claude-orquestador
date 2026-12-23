@@ -1,0 +1,6 @@
+edge-tts
+opencv-python-headless
+numpy
+pillow
+fonttools
+brotli
