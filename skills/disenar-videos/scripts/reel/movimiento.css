@@ -36,6 +36,9 @@
 /* Tiembla: error, alerta. */
 .m-tiembla { animation-name: m-tiembla; animation-timing-function: linear; }
 @keyframes m-tiembla { 20%, 60% { transform: translateX(-14px) rotate(-1deg); } 40%, 80% { transform: translateX(14px) rotate(1deg); } }
+/* Late una vez sin desaparecer: para lo que ya se ve en el primer cuadro. */
+.m-late { animation-name: m-late; animation-timing-function: ease-in-out; }
+@keyframes m-late { 40% { transform: scale(1.07); } }
 /* Se va hacia arriba: deja libre el sitio para lo siguiente. */
 .m-sale { --d: .35s; animation-name: m-sale; animation-timing-function: ease-in; }
 @keyframes m-sale { to { opacity: 0; transform: translateY(-80px); } }

@@ -11,7 +11,7 @@ import { createRequire } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const W = 1080, H = 1920, FPS = 30, CRUCE = 0.3, PAGINAS = 4;
+const W = 1080, FPS = 30, CRUCE = 0.3, PAGINAS = 4;
 const aqui = dirname(fileURLToPath(import.meta.url));
 const libres = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const opcion = (n) => process.argv.find((a) => a === `--${n}` || a.startsWith(`--${n}=`))?.slice(n.length + 3);
@@ -19,8 +19,11 @@ if (libres.length < 2) { console.error("Uso: node reel.mjs <guion.mjs> <salida> 
 
 const rutaGuion = resolve(libres[0]);
 const g = (await import(pathToFileURL(rutaGuion))).default;
+// alto: 1350 hace un post 4:5 con las mismas escenas y controles (sin interfaz encima, solo margen).
+const H = g.alto ?? 1920;
+if (!Number.isInteger(H) || H % 2) throw new Error("`alto` debe ser un entero par, por ejemplo 1350");
 const zonas = JSON.parse(readFileSync(join(aqui, "zonas.json"), "utf8"));
-const zona = zonas[opcion("zona") ?? "todas"];
+const zona = H === 1920 ? zonas[opcion("zona") ?? "todas"] : { arriba: 60, abajo: 60, izquierda: 60, derecha: 60 };
 if (!zona) throw new Error(`Zona desconocida. Hay: ${Object.keys(zonas).join(", ")}`);
 const musica = opcion("musica") && resolve(opcion("musica"));
 if (musica && !existsSync(musica)) throw new Error(`No existe ${musica}`);
@@ -39,6 +42,10 @@ const correr = (cmd, args) => {
 const VOZ = { voz: "es-PE-CamilaNeural", ritmo: "+0%", ...g.voz };
 const textos = g.escenas.map((e) => e.voz).filter(Boolean);
 if (!textos.length && opcion("sin-voz") === undefined) throw new Error("El guion no tiene voz: escribe `voz` en las escenas (o pasa --sin-voz si la persona pidió un video mudo)");
+for (const e of g.escenas) {
+  const r = !e.repite && repetida(e.voz ?? "");
+  if (r) throw new Error(`Escena "${e.id}": la frase repite «${r}» y suena enredada. Dilo con otras palabras (o pon \`repite: true\` si es a propósito): "${e.voz}"`);
+}
 const duracion = (f) => Number(correr("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]));
 const hash = (e) => createHash("sha1").update([VOZ.voz, VOZ.ritmo, ...(VOZ.proveedor === "google" ? [VOZ.modelo, VOZ.estilo, VOZ.tempo, e.tono] : []), e.voz].join("|")).digest("hex").slice(0, 16);
 if (VOZ.proveedor === "google") {
@@ -61,6 +68,18 @@ const escenas = g.escenas.map((e) => {
   return s;
 });
 const total = t;
+
+/** Primera palabra que se dice dos veces en la misma escena («de estas… una de estas»), sin contar el plural. */
+function repetida(frase) {
+  const vistas = new Set();
+  for (const p of frase.toLowerCase().normalize("NFD").replace(/[^a-z0-9\s]/g, "").split(/\s+/)) {
+    if (p.length < 4 || ["para", "pero", "como", "cada"].includes(p)) continue;
+    const raiz = p.replace(/s$/, "");
+    if (vistas.has(raiz)) return p;
+    vistas.add(raiz);
+  }
+  return "";
+}
 
 /** Locución con Gemini TTS. Queda guardada: solo se vuelve a pedir si cambia el texto, el tono o la voz. */
 async function vozGoogle(e, base) {
@@ -124,7 +143,9 @@ const fuentes = (g.fuentes ?? []).map((f) => `@font-face{font-family:"${f.famili
 const html = `<!doctype html><meta charset="utf-8"><base href="${pathToFileURL(carpetaGuion).href}/"><style>
 *{box-sizing:border-box;margin:0}body{width:${W}px;height:${H}px;overflow:hidden;background:#000}
 .escena{position:absolute;inset:0;overflow:hidden;visibility:hidden}
-.subs{position:absolute;z-index:900;left:120px;width:660px;bottom:${H - 1230}px;text-align:center;font:800 54px/1.15 sans-serif;color:#fff;text-shadow:0 0 12px #000,0 3px 0 #000}
+.subs{position:absolute;z-index:900;left:120px;width:660px;${g.subsY ? `top:${g.subsY}px` : `bottom:${Math.max(60, H - 1230)}px`};text-align:center;font:800 50px/1.2 sans-serif;color:#fff}
+.subs p{display:inline-block;white-space:nowrap;font:inherit;background:#09090b;border-radius:16px;padding:8px 24px}
+.subs p:empty{display:none}
 .subs b{color:#ffd23f;font-weight:inherit}
 .mascara{position:absolute;z-index:999;background:rgba(255,0,60,.35);display:none}
 ${fuentes}
@@ -144,13 +165,21 @@ function enPagina({ escenas, zona, clips, CRUCE, W, H, FPS }) {
   const subs = document.querySelector(".subs");
   const animaciones = document.getAnimations().map((a) => (a.pause(), { a, i: secciones.indexOf(a.effect.target.closest(".escena")) }));
   const actual = (t) => { const i = escenas.findIndex((e) => t < e.ini + e.dur - 1e-6); return i < 0 ? escenas.length - 1 : i; };
+  const tira = subs.appendChild(document.createElement("p"));
+  const cabe = (g, max) => { tira.textContent = g.map(([p]) => p).join(" "); return tira.offsetWidth <= max; };
+  // Una sola línea por vez, hasta 4 palabras, sin cruzar el final de una frase y repartidas para no dejar una palabra suelta.
+  const partir = (frase, max) => frase.reduce((out, p) => { const g = out.at(-1); if (g && g.length < 4 && cabe([...g, p], max)) g.push(p); else out.push([p]); return out; }, []);
   const grupos = escenas.map((e) => {
-    const out = [];
+    const frases = [];
     for (const p of e.voz?.palabras ?? []) {
-      const g = out.at(-1);
-      if (!g || g.length === 4 || p[1] - g.at(-1)[2] > 0.35) out.push([p]); else g.push(p);
+      const f = frases.at(-1);
+      if (!f || /[.?!:]$/.test(f.at(-1)[0]) || p[1] - f.at(-1)[2] > 0.35) frases.push([p]); else f.push(p);
     }
-    return out;
+    return frases.flatMap((f) => {
+      let mejor = partir(f, subs.offsetWidth);
+      for (let max = subs.offsetWidth - 20; max > 100; max -= 20) { const g = partir(f, max); if (g.length > mejor.length) break; mejor = g; }
+      return mejor;
+    });
   });
 
   /** Pone la página en el instante t. Devuelve una firma: si no cambia, el cuadro es idéntico al anterior. */
@@ -193,7 +222,7 @@ function enPagina({ escenas, zona, clips, CRUCE, W, H, FPS }) {
     const voz = local - 0.15;
     const grupo = grupos[i].findLast((g) => voz >= g[0][1]) ?? [];
     const dicha = grupo.findLastIndex((p) => voz >= p[1]);
-    subs.replaceChildren(...grupo.flatMap(([p], n) => { const e = document.createElement(n === dicha ? "b" : "span"); e.textContent = p; return [e, " "]; }));
+    tira.replaceChildren(...grupo.flatMap(([p], n) => { const e = document.createElement(n === dicha ? "b" : "span"); e.textContent = p; return [e, " "]; }));
     firma.push(grupo[0]?.[1], dicha);
     await Promise.all(cargas);
     return JSON.stringify(firma);
@@ -229,7 +258,7 @@ function enPagina({ escenas, zona, clips, CRUCE, W, H, FPS }) {
         rango.selectNodeContents(n);
         const escala = el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1;
         const cuerpo = parseFloat(getComputedStyle(el).fontSize) * escala;
-        if (cuerpo < 32) fallos.push({ escena: escenas[i].id, t, nombre, que: "letra chica", px: Math.round(cuerpo) });
+        if (Math.round(cuerpo) < 32) fallos.push({ escena: escenas[i].id, t, nombre, que: "letra chica", px: Math.round(cuerpo) });
         for (const r of rango.getClientRects()) {
           // La caja de línea es más alta que la letra: se recorta para no marcar interlineados apretados.
           const aire = r.height * 0.18, c = { left: r.left, right: r.right, top: r.top + aire, bottom: r.bottom - aire, width: r.width, height: r.height - 2 * aire };
@@ -249,6 +278,17 @@ function enPagina({ escenas, zona, clips, CRUCE, W, H, FPS }) {
           }
           cajas.push({ n, nombre, c });
         }
+      }
+    }
+    // El subtítulo va sobre fondo limpio: ni encima de una imagen ni del personaje. Una foto de fondo entera se marca con data-fondo.
+    const s = tira.getBoundingClientRect();
+    if (s.width) for (const el of secciones[i].querySelectorAll("img, video, canvas, svg")) {
+      let o = 1;
+      for (let e = el; e !== document.body; e = e.parentElement) o *= Number(getComputedStyle(e).opacity);
+      const r = el.getBoundingClientRect(), alto = Math.min(s.bottom, r.bottom) - Math.max(s.top, r.top);
+      if (o > 0.3 && !el.closest("[data-fondo]") && alto > 1 && Math.min(s.right, r.right) - Math.max(s.left, r.left) > 1) {
+        fallos.push({ escena: escenas[i].id, t, nombre: tira.textContent.trim(), que: `subtítulo encima de ${el.tagName.toLowerCase()} (mueve la imagen, cambia subsY o, si es una foto de fondo entera, márcala con data-fondo)`, px: Math.round(alto) });
+        break;
       }
     }
     // Un número que cuenta se dibuja con ::after: no tiene nodo de texto que medir.
@@ -288,6 +328,17 @@ try {
       }
     }
   }
+  // Primer cuadro: ahí se decide si se quedan, y es la portada que toma Instagram. El texto más grande ya tiene que estar.
+  await p.evaluate(() => window.poner(0));
+  const vacio = await p.evaluate(() => {
+    const textos = [...document.querySelector(".escena").querySelectorAll("*")].filter((e) => !e.closest("[data-decorativo]") && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+    const mayor = textos.sort((a, b) => parseFloat(getComputedStyle(b).fontSize) - parseFloat(getComputedStyle(a).fontSize))[0];
+    let o = 1;
+    for (let e = mayor; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e); o *= Number(c.opacity); if (c.filter.includes("blur") || c.clipPath !== "none") o = 0; }
+    return !mayor || o < 0.9 ? mayor?.textContent.trim() ?? "(sin texto)" : "";
+  });
+  // Una historia o un post puede ser solo imagen; un reel, no.
+  if (vacio && !(vacio === "(sin texto)" && opcion("sin-voz") !== undefined)) fallos.set("cuadro 0", { escena: escenas[0].id, t: 0, nombre: vacio, que: "el primer cuadro sale sin el titular: quítale la animación de entrada (usa m-late)", px: 0 });
   // Portada: el último cuadro de la primera escena, que es lo que se ve en el perfil.
   await p.evaluate((x) => window.poner(x), escenas[0].dur - 1 / FPS);
   await p.screenshot({ path: join(salida, "portada.jpg"), type: "jpeg", quality: 92 });
@@ -368,5 +419,6 @@ async function codificar() {
   const datos = JSON.parse(correr("ffprobe", ["-v", "error", "-show_entries", "stream=codec_name,width,height,r_frame_rate:format=duration", "-of", "json", final]));
   const [v, a] = datos.streams;
   if (v.codec_name !== "h264" || v.width !== W || v.height !== H || v.r_frame_rate !== `${FPS}/1` || a?.codec_name !== "aac") throw new Error(`Salida inválida: ${JSON.stringify(datos)}`);
+  if (total > 15) console.log(`AVISO: dura ${total.toFixed(1)} s. En una cuenta chica casi nadie pasa de 5 s: adelanta el desenlace o recorta.`);
   console.log(`${final} · ${Number(datos.format.duration).toFixed(1)} s · ${W}×${H} · ${FPS} fps`);
 }

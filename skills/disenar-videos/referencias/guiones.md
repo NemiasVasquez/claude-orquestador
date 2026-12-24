@@ -24,14 +24,20 @@ escena propia, va en una esquina de la zona segura o al final.
 
 ## Reglas
 
-1. **El primer cuadro ya dice algo.** Sin fundido desde negro, sin logo de entrada. Imagen, texto y voz cuentan lo mismo en el primer
-   segundo, y el gancho se entiende antes de los 2 s.
+1. **El primer cuadro ya lo dice todo.** Titular completo, legible y con el objeto a la vista en el cuadro 0: sin fundido, sin texto que
+   entra palabra por palabra, sin logo. Es también la portada que toma la red. El motor comprueba que el texto más grande esté visible;
+   lo demás se mira en `portada.jpg`. El movimiento viene después (`m-late`).
+   El **desenlace o la primera respuesta llega antes del segundo 5**, no al final.
 2. **Se entiende sin sonido y mejora con sonido.** Lo que dice la voz sale como subtítulo; el titular no repite la frase entera.
+   **Una frase, una idea, sin palabras repetidas:** «¿Cuántas de estas pagan una de estas?» no se entiende; «¿Con cuántas cartas de 32
+   céntimos compras la dorada?», sí. Nombra las cosas (la dorada, la barata) en vez de «esta» y «la otra», y léela en voz alta: si hay que
+   oírla dos veces, se reescribe. El motor rechaza una palabra repetida en la misma escena (`repite: true` si es a propósito).
 3. **Algo cambia cada 1-2 s:** un corte, un dato, un movimiento. Nada se mueve sin motivo.
 4. **Un solo tema.** Si hay dos, son dos videos.
 5. **El final abre conversación o cierra el bucle:** una pregunta concreta que se responda con una palabra, o el siguiente paso. Una
    sola acción.
-6. **Que valga la pena enviarlo:** pregúntate a quién se lo mandaría alguien y por qué. Si no hay respuesta, cambia la idea.
+6. **Que valga la pena enviarlo:** el cierre nombra a la persona («mándaselo a quien está por comprar una carta»), no «comparte» ni
+   «síguenos». Si no sabes a quién se lo mandarían, cambia la idea.
 7. **Sin marcas de agua** de otra red ni de otra app: se sube el MP4 original en cada una.
 8. **Datos verificados** el mismo día y con su fecha en el texto del post si cambian (precios, disponibilidad).
 
@@ -40,9 +46,21 @@ escena propia, va en una esquina de la zona segura o al final.
 Escribe el guion en una tabla y revísala entera: segundo, qué se ve, qué se lee (≤ 6 palabras), qué se oye y qué se mueve. Si tapando
 la columna "qué se ve" sigue siendo el mismo video que el anterior, cambia de estructura.
 
-## Medir
+## Medir y corregir
 
-A los 7 días anota por pieza: vistas, retención a los 3 s, tiempo medio, envíos, guardados y seguidores nuevos. Compara estructuras, no
-temas, y solo con alcance parecido. Con pocas cuentas alcanzadas no hay conclusión: es un problema de distribución.
+**Antes de crear una tanda nueva**, mira la retención de lo publicado (Meta Business Suite → Insights → Content; en anuncios, columnas de
+video al 25/50/75/100 %; TikTok Studio → Estadísticas). Divide cada tramo entre las reproducciones y corrige **el primer fallo**, en este orden:
+
+| Dónde se van | Causa probable | Arreglo |
+|---|---|---|
+| Antes del segundo 3 | Primer cuadro vacío, tema que no se entiende, promesa vaga | Rehacer solo los 3 primeros segundos |
+| Segundos 5 a 10 | La respuesta tarda | Adelantar el desenlace |
+| A mitad | Escenas parecidas seguidas (tres pantallas de la app) | Quitar una o cambiar el ritmo |
+| Justo antes del final | Se nota que viene el anuncio | Acortar el cierre |
+| Lo ven entero y no lo envían | No es para nadie en concreto | Nombrar a quién se lo mandaría |
+
+A los 7 días anota por pieza: vistas, retención a los 3 s, tiempo medio, envíos, guardados y seguidores nuevos. Compara con la propia
+cuenta, no con cifras de internet: ninguna red publica un promedio oficial. Con pocas cuentas alcanzadas no hay conclusión.
 
 Parte de estas ideas viene de la skill `social` de [marketingskills](https://github.com/coreyhaines31/marketingskills) (MIT).
+El diagnóstico por tramos y el cierre con destinatario, de [content-skills](https://github.com/vyralcontent/content-skills) (MIT).
