@@ -11,7 +11,7 @@ import { createRequire } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const W = 1080, H = 1920, FPS = 30, CRUCE = 0.3, PAGINAS = 4;
+const W = 1080, FPS = 30, CRUCE = 0.3, PAGINAS = 4;
 const aqui = dirname(fileURLToPath(import.meta.url));
 const libres = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const opcion = (n) => process.argv.find((a) => a === `--${n}` || a.startsWith(`--${n}=`))?.slice(n.length + 3);
@@ -19,8 +19,10 @@ if (libres.length < 2) { console.error("Uso: node reel.mjs <guion.mjs> <salida> 
 
 const rutaGuion = resolve(libres[0]);
 const g = (await import(pathToFileURL(rutaGuion))).default;
+// alto: 1350 hace un post 4:5 con las mismas escenas y controles (sin interfaz encima, solo margen).
+const H = g.alto ?? 1920;
 const zonas = JSON.parse(readFileSync(join(aqui, "zonas.json"), "utf8"));
-const zona = zonas[opcion("zona") ?? "todas"];
+const zona = H === 1920 ? zonas[opcion("zona") ?? "todas"] : { arriba: 60, abajo: 60, izquierda: 60, derecha: 60 };
 if (!zona) throw new Error(`Zona desconocida. Hay: ${Object.keys(zonas).join(", ")}`);
 const musica = opcion("musica") && resolve(opcion("musica"));
 if (musica && !existsSync(musica)) throw new Error(`No existe ${musica}`);
@@ -229,7 +231,7 @@ function enPagina({ escenas, zona, clips, CRUCE, W, H, FPS }) {
         rango.selectNodeContents(n);
         const escala = el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1;
         const cuerpo = parseFloat(getComputedStyle(el).fontSize) * escala;
-        if (cuerpo < 32) fallos.push({ escena: escenas[i].id, t, nombre, que: "letra chica", px: Math.round(cuerpo) });
+        if (Math.round(cuerpo) < 32) fallos.push({ escena: escenas[i].id, t, nombre, que: "letra chica", px: Math.round(cuerpo) });
         for (const r of rango.getClientRects()) {
           // La caja de línea es más alta que la letra: se recorta para no marcar interlineados apretados.
           const aire = r.height * 0.18, c = { left: r.left, right: r.right, top: r.top + aire, bottom: r.bottom - aire, width: r.width, height: r.height - 2 * aire };
@@ -288,6 +290,16 @@ try {
       }
     }
   }
+  // Primer cuadro: ahí se decide si se quedan, y es la portada que toma Instagram. El texto más grande ya tiene que estar.
+  await p.evaluate(() => window.poner(0));
+  const vacio = await p.evaluate(() => {
+    const textos = [...document.querySelector(".escena").querySelectorAll("*")].filter((e) => !e.closest("[data-decorativo]") && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+    const mayor = textos.sort((a, b) => parseFloat(getComputedStyle(b).fontSize) - parseFloat(getComputedStyle(a).fontSize))[0];
+    let o = 1;
+    for (let e = mayor; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e); o *= Number(c.opacity); if (c.filter.includes("blur") || c.clipPath !== "none") o = 0; }
+    return !mayor || o < 0.9 ? mayor?.textContent.trim() ?? "(sin texto)" : "";
+  });
+  if (vacio) fallos.set("cuadro 0", { escena: escenas[0].id, t: 0, nombre: vacio, que: "el primer cuadro sale sin el titular: quítale la animación de entrada (usa m-late)", px: 0 });
   // Portada: el último cuadro de la primera escena, que es lo que se ve en el perfil.
   await p.evaluate((x) => window.poner(x), escenas[0].dur - 1 / FPS);
   await p.screenshot({ path: join(salida, "portada.jpg"), type: "jpeg", quality: 92 });
@@ -368,5 +380,6 @@ async function codificar() {
   const datos = JSON.parse(correr("ffprobe", ["-v", "error", "-show_entries", "stream=codec_name,width,height,r_frame_rate:format=duration", "-of", "json", final]));
   const [v, a] = datos.streams;
   if (v.codec_name !== "h264" || v.width !== W || v.height !== H || v.r_frame_rate !== `${FPS}/1` || a?.codec_name !== "aac") throw new Error(`Salida inválida: ${JSON.stringify(datos)}`);
+  if (total > 15) console.log(`AVISO: dura ${total.toFixed(1)} s. En una cuenta chica casi nadie pasa de 5 s: adelanta el desenlace o recorta.`);
   console.log(`${final} · ${Number(datos.format.duration).toFixed(1)} s · ${W}×${H} · ${FPS} fps`);
 }

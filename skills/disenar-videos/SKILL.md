@@ -35,6 +35,8 @@ cuánto). Transiciones: `corte`, `sube`, `desliza`, `circulo`, `funde`. Muestra:
 - **Voz obligatoria:** el guion sin `voz` no genera video. Cada escena se escribe con lo que se dice; el tiempo lo pone la locución y salen
   subtítulos palabra por palabra (estilo: `.subs`). `voz: { proveedor: "google", voz, modelo, estilo, tempo, proyecto }` usa Gemini TTS con la
   sesión de `gcloud` (voz con licencia para publicar); sin proveedor usa `edge-tts`, que solo sirve para pruebas y uso interno.
+- **Historias y posts:** una sola escena con `--fotos --sin-voz` deja la imagen en `portada.jpg`; con `alto: 1350`, un post 4:5. En las
+  historias deja libre el sitio del sticker (encuesta, pregunta, enlace), que se pone en la app.
 - **Personaje de la marca** (opcional): `personaje: { archivo, funcion }` y `<div data-personaje='{"animo":"feliz","brazoDer":[140,20,12]}'>`.
   Mueve la boca con el volumen real de la voz, parpadea y respira.
 - `--contra=<carpeta de piezas publicadas>`: si la portada repite la composición de una de las 9 últimas, tampoco hay video.
@@ -82,6 +84,7 @@ referencia aprobado, no sirve.
 
 | Paso | Quién | Cómo |
 |---|---|---|
+| 0. Métricas | Claude | Retención de lo publicado y primer punto de fuga (`referencias/guiones.md`, «Medir y corregir»). El guion nuevo corrige ese punto |
 | 1. Brief y guion | Claude | Mira las portadas de los últimos 6 videos, elige otra estructura en `referencias/guiones.md` y escribe la tabla del guion: segundo, qué se ve, se lee, se oye y se mueve |
 | 2. Referencias | Agente o Claude con Playwright | Búsquedas de `referencias/montaje.md` § 1. Hoja de contacto con `~/.claude/skills/disenar-posts/scripts/hoja-contacto.py`. Elige un patrón de movimiento por escena |
 | 3a. Reel | Claude o agente | Guion `.mjs` para el motor de reels y `--fotos`. Corrige hasta que no haya problemas; salta al paso 6 |

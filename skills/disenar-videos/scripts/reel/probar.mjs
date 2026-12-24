@@ -17,6 +17,7 @@ const casos = [
   ["chico", p("font-size:20px"), 1, "letra chica"],
   ["imagen rota", p("") + `<img src="no-existe.png">`, 1, "No cargó"],
   ["personaje encima", p("") + `<div data-personaje style="position:absolute;left:100px;top:380px"></div>`, 1, "cubierto por rect"],
+  ["cuadro vacio", p("").replace("<p ", '<p class="m-golpe" '), 1, "primer cuadro sale sin"],
   ["decorativo", p("") + `<div data-decorativo>${p("top:50px", "fondo")}</div>`, 0, ""],
 ];
 let mal = 0;

@@ -5,7 +5,7 @@ export default {
   css: `body{font-family:Arial,sans-serif;color:#fff} h1{font-size:120px;line-height:.95} p{font-size:52px}`,
   escenas: [
     { id: "gancho", dur: 2, fondo: "#5b21b6", html: `
-      <h1 class="m-golpe" style="${caja}top:420px">¿Cuánto cuesta esperar?</h1>` },
+      <h1 class="m-late" style="${caja}top:420px">¿Cuánto cuesta esperar?</h1>` },
     { id: "dato", dur: 2.6, fondo: "#111827", transicion: "sube", html: `
       <div style="${caja}top:420px;font:900 240px Arial;white-space:nowrap"><span class="m-cuenta" style="--a:47"></span> %</div>
       <p class="m-sube" style="${caja}top:780px;--t:.8s">del plazo se va en esperas</p>` },
