@@ -34,6 +34,16 @@ de él salen todas las decisiones y la validación.
 5. **Solo promesas verdaderas.** Si la pieza menciona una función o un precio, compruébalo antes en el código o en la web.
 6. **Créditos y dinero.** `generate_image` de Figma consume créditos: avísalo. Crear o activar anuncios gasta
    dinero: nunca sin un OK explícito del usuario, con presupuesto y fechas.
+7. **Visual, no solo texto ordenado.** Cada lámina de un carrusel (también noticias) lleva al menos una imagen real:
+   el producto del que habla (cartas, objetos), capturas o fotos permitidas, dentro del marco o componente de la marca.
+   Una lámina hecha solo de tarjetas de texto se rehace. Revisa la imagen antes de usarla: si choca con una
+   prohibición del proyecto (por ejemplo, actores o personas en el arte), elige otra del mismo producto.
+8. **Ritmo claro / oscuro.** En un carrusel, alterna láminas de fondo oscuro y claro (o, dentro de una lámina,
+   tarjetas oscuras y claras) para que no se vea plano. Cada fondo con su variante de logo, ícono y pie.
+9. **Formato nuevo por serie.** Si el usuario pide variar, busca otro esquema en Pinterest (revista, bento, línea de
+   tiempo, columnas...) en vez de repetir la plantilla anterior.
+10. **Orden en Figma.** Cada pieza o noticia va en su propia **sección** de la página, **sin fondo oscuro** (fondo blanco
+    del lienzo) y con un título encima: fecha (`28 OCT 2026`) y nombre de la pieza o noticia.
 
 ## Flujo
 
@@ -60,6 +70,8 @@ la imagen, estructura de campaña y qué necesita aprobación del usuario.
       van en el caption o en la pieza.
 - [ ] Las promesas son verdaderas y el CTA lleva su UTM.
 - [ ] Una serie es coherente: misma retícula, mismo pie y mismos componentes.
+- [ ] Cada lámina tiene al menos una imagen real (no solo texto) y el carrusel alterna fondos claros y oscuros.
+- [ ] En Figma, la pieza está en su sección sin fondo oscuro, con el título de fecha y nombre encima.
 
 ## Referencias
 
