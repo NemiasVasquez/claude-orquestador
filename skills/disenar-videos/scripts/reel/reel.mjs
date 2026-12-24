@@ -69,12 +69,12 @@ const escenas = g.escenas.map((e) => {
 });
 const total = t;
 
-/** Primera palabra que se dice dos veces en la misma escena («de estas… una de estas»), sin contar plural ni género. */
+/** Primera palabra que se dice dos veces en la misma escena («de estas… una de estas»), sin contar el plural. */
 function repetida(frase) {
   const vistas = new Set();
   for (const p of frase.toLowerCase().normalize("NFD").replace(/[^a-z0-9\s]/g, "").split(/\s+/)) {
     if (p.length < 4 || ["para", "pero", "como", "cada"].includes(p)) continue;
-    const raiz = p.replace(/(as|os|es|a|o|e|s)$/, "");
+    const raiz = p.replace(/s$/, "");
     if (vistas.has(raiz)) return p;
     vistas.add(raiz);
   }
@@ -143,7 +143,7 @@ const fuentes = (g.fuentes ?? []).map((f) => `@font-face{font-family:"${f.famili
 const html = `<!doctype html><meta charset="utf-8"><base href="${pathToFileURL(carpetaGuion).href}/"><style>
 *{box-sizing:border-box;margin:0}body{width:${W}px;height:${H}px;overflow:hidden;background:#000}
 .escena{position:absolute;inset:0;overflow:hidden;visibility:hidden}
-.subs{position:absolute;z-index:900;left:120px;width:660px;${g.subsY ? `top:${g.subsY}px` : `bottom:${H - 1230}px`};text-align:center;font:800 50px/1.2 sans-serif;color:#fff}
+.subs{position:absolute;z-index:900;left:120px;width:660px;${g.subsY ? `top:${g.subsY}px` : `bottom:${Math.max(60, H - 1230)}px`};text-align:center;font:800 50px/1.2 sans-serif;color:#fff}
 .subs p{display:inline-block;white-space:nowrap;font:inherit;background:#09090b;border-radius:16px;padding:8px 24px}
 .subs p:empty{display:none}
 .subs b{color:#ffd23f;font-weight:inherit}
@@ -287,7 +287,7 @@ function enPagina({ escenas, zona, clips, CRUCE, W, H, FPS }) {
       for (let e = el; e !== document.body; e = e.parentElement) o *= Number(getComputedStyle(e).opacity);
       const r = el.getBoundingClientRect(), alto = Math.min(s.bottom, r.bottom) - Math.max(s.top, r.top);
       if (o > 0.3 && !el.closest("[data-fondo]") && alto > 1 && Math.min(s.right, r.right) - Math.max(s.left, r.left) > 1) {
-        fallos.push({ escena: escenas[i].id, t, nombre: tira.textContent.trim(), que: `subtítulo encima de ${el.tagName.toLowerCase()} (mueve la imagen o cambia subsY)`, px: Math.round(alto) });
+        fallos.push({ escena: escenas[i].id, t, nombre: tira.textContent.trim(), que: `subtítulo encima de ${el.tagName.toLowerCase()} (mueve la imagen, cambia subsY o, si es una foto de fondo entera, márcala con data-fondo)`, px: Math.round(alto) });
         break;
       }
     }
