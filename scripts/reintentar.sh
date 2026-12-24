@@ -40,3 +40,4 @@ else
 fi
 commit_pendiente
 cd "$RAIZ" && bash "$DIR_SCRIPTS/resumen.sh" "$ID"
+[ "${ORQ_REVISION:-si}" = no ] || bash "$DIR_SCRIPTS/revisar.sh" "$ID"

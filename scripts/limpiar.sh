@@ -15,6 +15,6 @@ if [ -d "$WT" ]; then
   if command -v cygpath >/dev/null; then MSYS2_ARG_CONV_EXCL='*' cmd /c rmdir /s /q "$(cygpath -w "$WT")"; else rm -rf "$WT"; fi
 fi
 [ -d "$WT" ] && echo "AVISO: $WT sigue ahí (¿una terminal o editor abierto dentro?). Bórrala a mano."
-rm -f "$LOG.jsonl" "$LOG.meta" "$LOG.setup.log"
+rm -f "$LOG.jsonl" "$LOG.meta" "$LOG.setup.log" "$LOG.revision.md"
 echo "Limpio: $ID"
 ls "$PADRE" | grep "^wt-$REPO-" || true

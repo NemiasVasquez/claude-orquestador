@@ -51,3 +51,4 @@ echo "Lanzando $ID con $AGENTE (${MODELO:-modelo por defecto}) desde $BASE..."
 ejecutar_agente lanzar "$PROMPT" "$MODELO"
 commit_pendiente
 cd "$RAIZ" && bash "$DIR_SCRIPTS/resumen.sh" "$ID"
+[ "${ORQ_REVISION:-si}" = no ] || bash "$DIR_SCRIPTS/revisar.sh" "$ID"

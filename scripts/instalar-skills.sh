@@ -29,6 +29,8 @@ for src in "$DIR_SKILL"/skills/*/; do
       continue
     fi
   fi
+  # Al día: no se toca (actualizar.sh corre esto en cada sesión).
+  if [ -e "$dst" ] && [ "$(huella "$dst")" = "$(huella "$src")" ] && [ -n "$(sed -n 2p "$dst/$MARCA")" ]; then continue; fi
   rm -rf "$dst"
   cp -r "$src" "$dst"
   rm -rf "$dst/scripts/__pycache__"
@@ -36,4 +38,4 @@ for src in "$DIR_SKILL"/skills/*/; do
   echo "Instalada: $nombre"
   n=$((n + 1))
 done
-echo "$n skill(s) en $DESTINO. Abre una sesión nueva de Claude Code para que las vea."
+if [ $n -gt 0 ]; then echo "$n skill(s) instaladas en $DESTINO."; else echo "Skills del equipo al día."; fi

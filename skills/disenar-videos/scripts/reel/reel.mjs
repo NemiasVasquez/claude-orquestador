@@ -1,19 +1,21 @@
-// Reel animado: node reel.mjs <guion.mjs> <salida> [--fotos] [--zona=todas] [--musica=pista.mp3]
-// Se corre desde el proyecto (usa su Playwright) y necesita ffmpeg. Con voz, PYTHON = intérprete con ../guia/requisitos.txt.
+// Reel animado: node reel.mjs <guion.mjs> <salida> [--fotos] [--zona=todas] [--musica=pista.mp3] [--contra=carpeta]
+// --contra: carpeta con los videos o piezas anteriores; si la portada repite la composición de una de las 9 últimas, no hay video.
+// Todo reel lleva voz (--sin-voz solo si la persona lo pide). Por defecto edge-tts (PYTHON = intérprete con ../guia/requisitos.txt);
+// con voz.proveedor "google", Gemini TTS con la sesión de gcloud. Se corre desde el proyecto (usa su Playwright) y necesita ffmpeg.
 // El tiempo es virtual: cada cuadro fija el instante de todas las animaciones CSS, así que el resultado no depende del equipo.
 // Antes de codificar mide cada texto contra zonas.json: si la interfaz de la red lo taparía, no hay video.
 import { createHash } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const W = 1080, H = 1920, FPS = 30, CRUCE = 0.3, PAGINAS = 4;
 const aqui = dirname(fileURLToPath(import.meta.url));
 const libres = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const opcion = (n) => process.argv.find((a) => a === `--${n}` || a.startsWith(`--${n}=`))?.slice(n.length + 3);
-if (libres.length < 2) { console.error("Uso: node reel.mjs <guion.mjs> <salida> [--fotos] [--zona=todas] [--musica=pista.mp3]"); process.exit(2); }
+if (libres.length < 2) { console.error("Uso: node reel.mjs <guion.mjs> <salida> [--fotos] [--zona=todas] [--musica=pista.mp3] [--contra=carpeta]"); process.exit(2); }
 
 const rutaGuion = resolve(libres[0]);
 const g = (await import(pathToFileURL(rutaGuion))).default;
@@ -22,6 +24,8 @@ const zona = zonas[opcion("zona") ?? "todas"];
 if (!zona) throw new Error(`Zona desconocida. Hay: ${Object.keys(zonas).join(", ")}`);
 const musica = opcion("musica") && resolve(opcion("musica"));
 if (musica && !existsSync(musica)) throw new Error(`No existe ${musica}`);
+const contra = opcion("contra") && resolve(opcion("contra"));
+if (contra && !existsSync(contra)) throw new Error(`No existe ${contra}`);
 const salida = resolve(libres[1], g.id);
 mkdirSync(salida, { recursive: true });
 
@@ -34,7 +38,12 @@ const correr = (cmd, args) => {
 // 1. Voz y tiempos
 const VOZ = { voz: "es-PE-CamilaNeural", ritmo: "+0%", ...g.voz };
 const textos = g.escenas.map((e) => e.voz).filter(Boolean);
-if (textos.length) {
+if (!textos.length && opcion("sin-voz") === undefined) throw new Error("El guion no tiene voz: escribe `voz` en las escenas (o pasa --sin-voz si la persona pidió un video mudo)");
+const duracion = (f) => Number(correr("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]));
+const hash = (e) => createHash("sha1").update([VOZ.voz, VOZ.ritmo, ...(VOZ.proveedor === "google" ? [VOZ.modelo, VOZ.estilo, VOZ.tempo, e.tono] : []), e.voz].join("|")).digest("hex").slice(0, 16);
+if (VOZ.proveedor === "google") {
+  for (const e of g.escenas.filter((e) => e.voz)) await vozGoogle(e, join(salida, "voz", hash(e)));
+} else if (textos.length) {
   writeFileSync(join(salida, "voces.json"), JSON.stringify({ ...VOZ, textos }));
   correr(process.env.PYTHON ?? "python", [join(aqui, "../guia/voz.py"), join(salida, "voces.json"), join(salida, "voz")]);
 }
@@ -42,8 +51,8 @@ let t = 0;
 const escenas = g.escenas.map((e) => {
   let voz;
   if (e.voz) {
-    const base = join(salida, "voz", createHash("sha1").update(`${VOZ.voz}|${VOZ.ritmo}|${e.voz}`).digest("hex").slice(0, 16));
-    voz = { mp3: `${base}.mp3`, palabras: JSON.parse(readFileSync(`${base}.json`, "utf8")) };
+    const base = join(salida, "voz", hash(e));
+    voz = { mp3: `${base}.mp3`, palabras: JSON.parse(readFileSync(`${base}.json`, "utf8")), boca: volumen(`${base}.mp3`) };
   }
   const dur = Math.max(e.dur ?? 0, voz ? 0.15 + voz.palabras.at(-1)[2] + 0.25 : 0);
   if (!dur) throw new Error(`La escena "${e.id}" necesita dur o voz`);
@@ -52,6 +61,51 @@ const escenas = g.escenas.map((e) => {
   return s;
 });
 const total = t;
+
+/** Locución con Gemini TTS. Queda guardada: solo se vuelve a pedir si cambia el texto, el tono o la voz. */
+async function vozGoogle(e, base) {
+  if (existsSync(`${base}.json`)) return;
+  mkdirSync(dirname(base), { recursive: true });
+  const token = spawnSync("gcloud auth print-access-token", { shell: true, encoding: "utf8" }).stdout?.trim();
+  if (!token) throw new Error("Sin sesión de Google: corre `gcloud auth login`");
+  const esperado = e.voz.length / 13, crudo = `${base}.crudo.mp3`;
+  for (let intento = 1; ; intento++) {
+    const r = await fetch("https://texttospeech.googleapis.com/v1/text:synthesize", {
+      method: "POST", signal: AbortSignal.timeout(60000),
+      headers: { Authorization: `Bearer ${token}`, "x-goog-user-project": VOZ.proyecto, "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify({ input: { prompt: `${VOZ.estilo ?? ""} ${e.tono ?? ""}`.trim(), text: e.voz }, voice: { languageCode: VOZ.idioma ?? "es-US", name: VOZ.voz, modelName: VOZ.modelo }, audioConfig: { audioEncoding: "MP3" } }),
+    });
+    const j = await r.json();
+    if (j.audioContent) {
+      writeFileSync(crudo, Buffer.from(j.audioContent, "base64"));
+      // A veces repite la frase o lee la indicación: se nota porque dura mucho más.
+      if (duracion(crudo) <= esperado * 1.5 + 1) break;
+    }
+    if (intento === 4) throw new Error(`Voz de "${e.id}": ${j.error?.message ?? `dura ${duracion(crudo).toFixed(1)} s y se esperaban ${esperado.toFixed(1)} s`}`);
+    await new Promise((ok) => setTimeout(ok, 4000));
+  }
+  const borde = (db) => `silenceremove=start_periods=1:start_threshold=${db}dB`;
+  correr("ffmpeg", ["-v", "error", "-y", "-i", crudo, "-af", `${borde(-45)},areverse,${borde(-55)},areverse,atempo=${VOZ.tempo ?? 1}`, "-b:a", "192k", `${base}.mp3`]);
+  rmSync(crudo);
+  // shortcut: esta API no da el instante de cada palabra; se reparte por largo y pausas. Si el subtítulo se desfasa, frases más cortas.
+  const partes = e.voz.split(/\s+/), peso = (p) => p.length + 1 + (/[.?!:]$/.test(p) ? 5 : /[,;]$/.test(p) ? 3 : 0);
+  const segundos = duracion(`${base}.mp3`) / partes.reduce((s, p) => s + peso(p), 0);
+  let t = 0;
+  writeFileSync(`${base}.json`, JSON.stringify(partes.map((p) => { const ini = t; t += peso(p) * segundos; return [p, ini, t]; })));
+}
+
+/** Volumen de la voz por cuadro (0 a 1): abre la boca del personaje. */
+function volumen(mp3) {
+  const pcm = spawnSync("ffmpeg", ["-v", "error", "-i", mp3, "-f", "s16le", "-ac", "1", "-ar", "16000", "-"], { maxBuffer: 1 << 28 }).stdout;
+  const paso = Math.floor(16000 / FPS), v = [];
+  for (let i = 0; i + paso <= pcm.length / 2; i += paso) {
+    let s = 0;
+    for (let j = i; j < i + paso; j++) s += (pcm.readInt16LE(j * 2) / 32768) ** 2;
+    v.push(Math.sqrt(s / paso));
+  }
+  const max = Math.max(...v, 1e-6);
+  return v.map((x) => Number(Math.min(1, (x / max) * 1.4).toFixed(2)));
+}
 
 // 2. Clips de la app: <img data-clip="ruta.webm" data-desde="1.5" data-vel="1"> se dibuja cuadro a cuadro
 const carpetaGuion = dirname(rutaGuion);
@@ -81,7 +135,9 @@ ${escenas.map((e, i) => `<section class="escena" id="${e.id}" style="z-index:${i
 ${[[0, 0, W, zona.arriba], [0, H - zona.abajo, W, zona.abajo], [0, 0, zona.izquierda, H], [W - zona.derecha, 0, zona.derecha, H],
   ...(zona.botones ? [[W - zona.botones.derecha, zona.botones.desdeY, zona.botones.derecha, H]] : [])]
   .map(([x, y, w, h]) => `<i class="mascara" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></i>`).join("")}`;
-writeFileSync(join(salida, "reel.html"), html);
+// Personaje de la marca: { archivo, funcion }, una función sin imports que recibe { boca, parpadeo, ... } y devuelve SVG.
+const personaje = g.personaje && `<script>window.personaje=(()=>{${readFileSync(resolve(carpetaGuion, g.personaje.archivo), "utf8").replace(/^export /gm, "")};return ${g.personaje.funcion}})()</script>`;
+writeFileSync(join(salida, "reel.html"), html + (personaje ?? ""));
 
 function enPagina({ escenas, zona, clips, CRUCE, W, H, FPS }) {
   const secciones = [...document.querySelectorAll(".escena")];
@@ -122,6 +178,17 @@ function enPagina({ escenas, zona, clips, CRUCE, W, H, FPS }) {
       const src = `${c.dir}/${String(n).padStart(5, "0")}.jpg`;
       firma.push(n);
       if (img.src !== src) { img.src = src; cargas.push(img.decode()); }
+    }
+    // <div data-personaje='{"animo":"feliz","brazoDer":[140,20,12]}'>: un trío es [base, amplitud, velocidad] y se mueve solo.
+    for (const el of document.querySelectorAll("[data-personaje]")) {
+      const j = secciones.indexOf(el.closest(".escena")), x = instante(j);
+      if (j !== i && !(cruza && j === i - 1)) continue;
+      const boca = escenas[j].voz?.boca[Math.round((x - 0.15) * FPS)] ?? 0;
+      const o = Object.fromEntries(Object.entries(JSON.parse(el.dataset.personaje || "{}")).map(([k, v]) => [k, Array.isArray(v) ? v[0] + v[1] * Math.sin(x * v[2]) : v]));
+      el.innerHTML = window.personaje({ boca, parpadeo: (x + 1) % 2.7 < 0.12 ? 1 : 0, ...o });
+      const alto = 1 + 0.02 * Math.sin(x * 6) + 0.05 * boca;
+      el.firstElementChild.style.cssText = `display:block;transform-origin:50% 100%;transform:translateY(${6 * Math.sin(x * 4)}px) scale(${2 - alto},${alto})`;
+      firma.push(x);
     }
     const voz = local - 0.15;
     const grupo = grupos[i].findLast((g) => voz >= g[0][1]) ?? [];
@@ -172,9 +239,9 @@ function enPagina({ escenas, zona, clips, CRUCE, W, H, FPS }) {
             const tapa = encima.slice(0, Math.max(0, encima.findIndex((e) => e === el || e.contains(el)))).find((e) => {
               const s = getComputedStyle(e);
               return !el.contains(e) && !e.classList.contains("m-brillo") && Number(s.opacity) > 0.3
-                && (["IMG", "VIDEO", "CANVAS"].includes(e.tagName) || s.backgroundImage !== "none" || !/^rgba\(.*, 0\)$/.test(s.backgroundColor));
+                && (["IMG", "VIDEO", "CANVAS"].includes(e.tagName) || (e instanceof SVGGeometryElement && s.fill !== "none") || s.backgroundImage !== "none" || !/^rgba\(.*, 0\)$/.test(s.backgroundColor));
             });
-            if (tapa) { fallos.push({ escena: escenas[i].id, t, nombre, que: `cubierto por ${tapa.tagName.toLowerCase()}${tapa.className ? "." + tapa.className : ""}`, px: Math.round(c.height) }); break; }
+            if (tapa) { fallos.push({ escena: escenas[i].id, t, nombre, que: `cubierto por ${tapa.tagName.toLowerCase()}${tapa.getAttribute("class") ? "." + tapa.getAttribute("class") : ""}`, px: Math.round(c.height) }); break; }
           }
           for (const o of cajas) {
             const ancho = Math.min(c.right, o.c.right) - Math.max(c.left, o.c.left), alto = Math.min(c.bottom, o.c.bottom) - Math.max(c.top, o.c.top);
@@ -221,6 +288,10 @@ try {
       }
     }
   }
+  // Portada: el último cuadro de la primera escena, que es lo que se ve en el perfil.
+  await p.evaluate((x) => window.poner(x), escenas[0].dur - 1 / FPS);
+  await p.screenshot({ path: join(salida, "portada.jpg"), type: "jpeg", quality: 92 });
+  const repetida = contra && compararPortada();
   const hoja = join(salida, "hoja");
   rmSync(hoja, { recursive: true, force: true });
   mkdirSync(hoja);
@@ -239,9 +310,23 @@ try {
     for (const f of fallos.values()) console.error(`  ${f.escena} ${f.t.toFixed(1)}s  ${f.que} (${f.px} px)  "${f.nombre}"`);
     console.error(`${fallos.size} problema(s). Corrige el guion: no se generó el video.`);
     process.exitCode = 1;
+  } else if (repetida) {
+    console.error(`${repetida}\nLa portada repite una pieza anterior. Cambia la estructura (referencias/guiones.md): no se generó el video.`);
+    process.exitCode = 1;
   } else if (opcion("fotos") === undefined) await codificar();
 } finally {
   await navegador.close();
+}
+
+function compararPortada() {
+  const anteriores = readdirSync(contra, { recursive: true }).map((f) => join(contra, f))
+    .filter((f) => /^(portada|carrusel-9x16-1|.*4x5-1).*\.(jpe?g|png|webp)$/i.test(basename(f)) && basename(dirname(f)) !== g.id)
+    .map((f) => [f, statSync(f).mtimeMs]).sort((a, b) => b[1] - a[1]).slice(0, 9).map(([f]) => f);
+  if (!anteriores.length) { console.log("Sin portadas anteriores con que comparar."); return ""; }
+  const r = spawnSync(process.env.PYTHON ?? "python", ["-I", join(aqui, "../../../disenar-posts/scripts/variedad.py"), join(salida, "portada.jpg"), "--contra", ...anteriores], { encoding: "utf8", env: { ...process.env, PYTHONUTF8: "1" } });
+  if (r.status !== 0 && !r.stdout?.includes("REPITE")) throw new Error(`Falló variedad.py: ${(r.stderr || r.error?.message || "").slice(-400)}`);
+  console.log(r.stdout.trim());
+  return r.status ? r.stdout.trim() : "";
 }
 
 // 5. Video y audio
@@ -250,7 +335,7 @@ async function codificar() {
   const mudo = join(salida, "mudo.mp4"), final = join(salida, "9x16.mp4");
   const ff = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-r", String(FPS), mudo], { stdio: ["pipe", "inherit", "inherit"] });
   const cerrado = new Promise((ok, mal) => ff.on("close", (c) => (c ? mal(new Error(`ffmpeg ${c}`)) : ok())));
-  const cuadros = Math.round(total * FPS), portada = Math.round(escenas[0].dur * FPS) - 1;
+  const cuadros = Math.round(total * FPS);
   const previos = paginas.map(() => ({}));
   for (let f = 0; f < cuadros; f += PAGINAS) {
     const tanda = await Promise.all(paginas.map(async (p, j) => {
@@ -259,9 +344,8 @@ async function codificar() {
       if (firma !== previos[j].firma) previos[j] = { firma, foto: await p.screenshot({ type: "jpeg", quality: 92 }) };
       return previos[j].foto;
     }));
-    for (const [j, foto] of tanda.entries()) {
+    for (const foto of tanda) {
       if (!foto) continue;
-      if (f + j === portada) writeFileSync(join(salida, "portada.jpg"), foto);
       if (!ff.stdin.write(foto)) await new Promise((ok) => ff.stdin.once("drain", ok));
     }
   }

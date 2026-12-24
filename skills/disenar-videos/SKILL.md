@@ -32,7 +32,12 @@ cuánto). Transiciones: `corte`, `sube`, `desliza`, `circulo`, `funde`. Muestra:
 - **No genera el video** si un texto o un `[data-clave]` queda bajo la interfaz de la red, dos textos se enciman o la letra mide menos de
   32 px. Marca con `data-clave="nombre"` las imágenes que deben verse enteras y con `data-decorativo` lo que puede taparse.
 - Clip de la app: `<img data-clip="clip.webm" data-desde="2" data-vel="1.2">`.
-- Con `voz` en una escena, el tiempo lo pone la locución y salen subtítulos palabra por palabra (estilo: `.subs`).
+- **Voz obligatoria:** el guion sin `voz` no genera video. Cada escena se escribe con lo que se dice; el tiempo lo pone la locución y salen
+  subtítulos palabra por palabra (estilo: `.subs`). `voz: { proveedor: "google", voz, modelo, estilo, tempo, proyecto }` usa Gemini TTS con la
+  sesión de `gcloud` (voz con licencia para publicar); sin proveedor usa `edge-tts`, que solo sirve para pruebas y uso interno.
+- **Personaje de la marca** (opcional): `personaje: { archivo, funcion }` y `<div data-personaje='{"animo":"feliz","brazoDer":[140,20,12]}'>`.
+  Mueve la boca con el volumen real de la voz, parpadea y respira.
+- `--contra=<carpeta de piezas publicadas>`: si la portada repite la composición de una de las 9 últimas, tampoco hay video.
 
 ## Configuración del proyecto (obligatoria)
 
@@ -63,11 +68,12 @@ referencia aprobado, no sirve.
    llega a los bordes.
 5. **Ningún video repite la estructura de los últimos 6** (`referencias/guiones.md`). El video de referencia aprobado fija la marca y el
    ritmo, no la secuencia de escenas.
-6. **Música al publicar:** el MP4 sale con pista muda. La música se agrega en la red, desde su librería comercial, con
-   el estilo que fija la línea gráfica, y queda indicada en `copy.txt`. Solo se incrusta música propia o
-   sin derechos de terceros.
-7. **Solo promesas verdaderas**, aviso legal en el caption y UTM en el enlace, como en los posts.
-8. **Créditos, cuentas y dinero:**
+6. **Siempre con voz**, con el personaje animado de la marca o sin él. La misma voz en todos los videos: la fija la línea gráfica. Mudo solo
+   si la persona lo pide.
+7. **Música debajo de la voz:** solo se incrusta la propia o sin derechos de terceros. Si no hay, se agrega al publicar desde la librería
+   comercial de la red, a volumen bajo, y queda indicada en `copy.txt`.
+8. **Solo promesas verdaderas**, aviso legal en el caption y UTM en el enlace, como en los posts.
+9. **Créditos, cuentas y dinero:**
    - `export_video` y `generate_image` consumen recursos de Figma;
    - publicar exige que la cuenta exista, y nunca se crean cuentas desde el navegador automatizado;
    - pautar exige el OK explícito del usuario, con presupuesto y fechas.
@@ -91,6 +97,7 @@ referencia aprobado, no sirve.
 - [ ] Se reconoce la marca del video de referencia aprobado (color, fuente, ritmo), pero la estructura no es la de los últimos 6.
 - [ ] Nada importante bajo la interfaz: `reel.mjs` sin problemas o, si viene de Figma, los fotogramas revisados contra
       `referencias/zonas-seguras.md`. Lo de afuera tampoco queda vacío.
+- [ ] La voz dice lo mismo que se ve, pronuncia bien la marca y las cifras, y el subtítulo va a su ritmo.
 - [ ] El gancho se lee antes de los 2 s y el CTA con la URL queda sostenido al final.
 - [ ] El clip real no muestra datos de terceros.
 - [ ] El MP4 es 1080×1920, 30 fps, H.264 + AAC, `faststart`.

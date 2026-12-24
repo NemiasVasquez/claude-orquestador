@@ -19,6 +19,8 @@
 - **Listas:** cada elemento entra 0,25-0,3 s después del anterior, con `TRANSLATION_Y` de 60-80 a 0.
 - **Fondo vivo:** brillo radial de `<acento>` que crece, o zoom lento de la imagen (1,15 a 1).
 - **Transiciones:** `xfade` de 0,25 s: <slideup, fade, circleopen, slideleft>.
+- **Voz:** <obligatoria en todo video: proveedor, voz, estilo y velocidad; siempre la misma>
+- **Personaje:** <archivo y función del personaje animado, o "no tiene">
 - **Música:** <estilo: energético, electrónico o lo-fi, BPM aproximado>, desde la librería comercial de la red al
   publicar. Nunca se incrusta música con derechos.
 - **Componentes de Figma para video:** píldora `<id>`, producto o slab `<id>`, pie `<id>`. Escenas:

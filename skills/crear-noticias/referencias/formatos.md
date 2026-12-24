@@ -12,7 +12,7 @@
 
 ## Reel o carrusel
 
-- **Reel por defecto**, con `disenar-videos` (guiones en su `referencias/guiones.md`): 12–25 s, el dato en los 2 primeros segundos.
+- **Reel por defecto**, con `disenar-videos` (guiones en `disenar-videos/referencias/guiones.md`): 12–25 s, el dato en los 2 primeros segundos.
 - **Carrusel** cuando el contenido se guarda o se consulta: tabla, checklist, lista de fechas o precios.
 - La estructura sale de `disenar-posts/referencias/variedad.md` y no repite las últimas 6. Está prohibida la secuencia fija
   portada → lista → cifras → texto → cierre.
