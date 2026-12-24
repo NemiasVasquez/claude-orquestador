@@ -21,6 +21,7 @@ const rutaGuion = resolve(libres[0]);
 const g = (await import(pathToFileURL(rutaGuion))).default;
 // alto: 1350 hace un post 4:5 con las mismas escenas y controles (sin interfaz encima, solo margen).
 const H = g.alto ?? 1920;
+if (!Number.isInteger(H) || H % 2) throw new Error("`alto` debe ser un entero par, por ejemplo 1350");
 const zonas = JSON.parse(readFileSync(join(aqui, "zonas.json"), "utf8"));
 const zona = H === 1920 ? zonas[opcion("zona") ?? "todas"] : { arriba: 60, abajo: 60, izquierda: 60, derecha: 60 };
 if (!zona) throw new Error(`Zona desconocida. Hay: ${Object.keys(zonas).join(", ")}`);
@@ -299,7 +300,8 @@ try {
     for (let e = mayor; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e); o *= Number(c.opacity); if (c.filter.includes("blur") || c.clipPath !== "none") o = 0; }
     return !mayor || o < 0.9 ? mayor?.textContent.trim() ?? "(sin texto)" : "";
   });
-  if (vacio) fallos.set("cuadro 0", { escena: escenas[0].id, t: 0, nombre: vacio, que: "el primer cuadro sale sin el titular: quítale la animación de entrada (usa m-late)", px: 0 });
+  // Una historia o un post puede ser solo imagen; un reel, no.
+  if (vacio && !(vacio === "(sin texto)" && opcion("sin-voz") !== undefined)) fallos.set("cuadro 0", { escena: escenas[0].id, t: 0, nombre: vacio, que: "el primer cuadro sale sin el titular: quítale la animación de entrada (usa m-late)", px: 0 });
   // Portada: el último cuadro de la primera escena, que es lo que se ve en el perfil.
   await p.evaluate((x) => window.poner(x), escenas[0].dur - 1 / FPS);
   await p.screenshot({ path: join(salida, "portada.jpg"), type: "jpeg", quality: 92 });

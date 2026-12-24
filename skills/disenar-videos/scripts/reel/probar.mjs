@@ -18,13 +18,16 @@ const casos = [
   ["imagen rota", p("") + `<img src="no-existe.png">`, 1, "No cargó"],
   ["personaje encima", p("") + `<div data-personaje style="position:absolute;left:100px;top:380px"></div>`, 1, "cubierto por rect"],
   ["cuadro vacio", p("").replace("<p ", '<p class="m-golpe" '), 1, "primer cuadro sale sin"],
+  ["solo imagen", `<div data-decorativo style="width:500px;height:500px;background:#0f0"></div>`, 0, ""],
+  ["post", p("top:1200px;left:70px"), 0, "", { alto: 1350 }],
+  ["alto malo", p(""), 1, "entero par", { alto: "1350" }],
   ["decorativo", p("") + `<div data-decorativo>${p("top:50px", "fondo")}</div>`, 0, ""],
 ];
 let mal = 0;
 writeFileSync(join(dir, "figura.mjs"), `export function figura() { return '<svg width="400" height="300"><rect width="400" height="300" fill="#0f0"/></svg>'; }`);
-const guion = (nombre, html) => {
+const guion = (nombre, html, mas) => {
   const ruta = join(dir, `${nombre}.mjs`);
-  writeFileSync(ruta, `export default ${JSON.stringify({ id: nombre, personaje: { archivo: "figura.mjs", funcion: "figura" }, escenas: [{ id: "x", dur: 1, fondo: "#222", html }] })}`);
+  writeFileSync(ruta, `export default ${JSON.stringify({ ...mas, id: nombre, personaje: { archivo: "figura.mjs", funcion: "figura" }, escenas: [{ id: "x", dur: 1, fondo: "#222", html }] })}`);
   return ruta;
 };
 const reel = (ruta, ...mas) => new Promise((ok) => {
@@ -40,7 +43,7 @@ const espera = async (nombre, corrida, codigo, mensaje) => {
 };
 try {
   // De 3 en 3: cada caso abre un navegador.
-  const cola = casos.map(([nombre, html, codigo, mensaje]) => () => espera(nombre, reel(guion(nombre.replace(" ", "-"), html), "--fotos", "--sin-voz"), codigo, mensaje));
+  const cola = casos.map(([nombre, html, codigo, mensaje, mas]) => () => espera(nombre, reel(guion(nombre.replace(" ", "-"), html, mas), "--fotos", "--sin-voz"), codigo, mensaje));
   cola.push(() => espera("video", reel(join(aqui, "ejemplo.mjs"), "--sin-voz"), 0, ""), () => espera("sin voz", reel(guion("muda", p("")), "--fotos"), 1, "no tiene voz"));
   await Promise.all([1, 2, 3].map(async () => { while (cola.length) await cola.shift()(); }));
   await espera("portada repetida", reel(guion("otra", p("")), "--fotos", "--sin-voz", `--contra=${join(dir, "correcto")}`), 1, "REPITE");

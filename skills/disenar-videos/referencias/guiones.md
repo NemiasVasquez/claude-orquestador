@@ -25,7 +25,8 @@ escena propia, va en una esquina de la zona segura o al final.
 ## Reglas
 
 1. **El primer cuadro ya lo dice todo.** Titular completo, legible y con el objeto a la vista en el cuadro 0: sin fundido, sin texto que
-   entra palabra por palabra, sin logo. Es también la portada que toma la red. El motor lo comprueba. El movimiento viene después (`m-late`).
+   entra palabra por palabra, sin logo. Es también la portada que toma la red. El motor comprueba que el texto más grande esté visible;
+   lo demás se mira en `portada.jpg`. El movimiento viene después (`m-late`).
    El **desenlace o la primera respuesta llega antes del segundo 5**, no al final.
 2. **Se entiende sin sonido y mejora con sonido.** Lo que dice la voz sale como subtítulo; el titular no repite la frase entera.
 3. **Algo cambia cada 1-2 s:** un corte, un dato, un movimiento. Nada se mueve sin motivo.
