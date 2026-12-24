@@ -3,8 +3,9 @@
 > Lo lee la skill `disenar-videos`. Copia esta sección al final de `docs/marketing/linea-grafica.md` y complétala.
 
 - **Formato:** 1080×1920, 30 fps, de <15-20> s, con 5-6 escenas.
-- **Zona segura (TikTok y Reels):** <150> px arriba, <400> px abajo y <120> px a la derecha.
-- **Estructura:**
+- **Zona segura:** la zona `todas` de la skill (288 arriba, 672 abajo, 120 izquierda, 192 derecha y 300 desde y=840).
+- **Estructura en orgánico:** cambia en cada video (`referencias/guiones.md` de la skill).
+- **Estructura en anuncios:**
   1. gancho (≤ 2 s, fondo `<color de marca>`);
   2. problema;
   3. marca o revelación;

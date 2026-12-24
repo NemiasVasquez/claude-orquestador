@@ -28,6 +28,17 @@ que miden consola, red o rendimiento, los agentes usan el MCP `chrome-devtools`;
   Imprime solo la respuesta final. Para preguntas independientes, lanza varias a la vez en segundo plano.
 - **Trabajo en un repo**: el ciclo de abajo.
 
+## Skills del equipo: carga la que toque antes de repartir
+
+| Pedido | Skill |
+|---|---|
+| SEO, GEO, AEO, tráfico orgánico, indexación, aparecer en respuestas de IA, páginas públicas nuevas | `posicionamiento-web` |
+| Publicación para redes, reel, TikTok, Short, tutorial en video | `disenar-videos` (el reel es el formato por defecto) |
+| Imagen, carrusel, story | `disenar-posts` |
+| Noticias o guías para la web y las redes | `crear-noticias` |
+
+Estas skills deciden el **cómo**; esta decide **quién** lo hace. Si el repo tiene su propia skill del tema, manda la del repo.
+
 ## Al empezar en un repo
 
 1. Si existe `docs/agentes/ESTADO.md`, léelo y sigue desde su "Siguiente paso". No leas chats anteriores.

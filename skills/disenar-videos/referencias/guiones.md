@@ -1,0 +1,48 @@
+# Guiones de reel: una estructura distinta cada vez
+
+Igual que en los posts, la marca es constante y la estructura cambia. Antes de escribir, mira las portadas de los últimos 6 videos y
+elige otra fila. Anota la estructura en el registro de publicaciones.
+
+## Estructuras
+
+| Id | Escenas | Duración |
+|---|---|---|
+| `reto` | Dos opciones → cuenta 3-2-1 → respuesta → por qué → pregunta | 12-18 s |
+| `resultado-primero` | Cómo quedó → cómo se hizo en 3 cortes → resultado otra vez | 12-20 s |
+| `error` | Lo que casi todos hacen → qué pasa → cómo se hace bien | 15-20 s |
+| `conteo` | Del 5 al 1, cada uno más rápido; el 1 se queda | 18-25 s |
+| `escala` | Un objeto que pasa de peor a mejor en el mismo encuadre | 10-15 s |
+| `anatomia` | Un objeto quieto; la cámara va a cada parte y la nombra | 15-25 s |
+| `antes-despues` | Barrido entre dos estados del mismo encuadre | 8-12 s |
+| `pantalla` | Una tarea real en la app, de principio a fin, sin cortes de contexto | 12-20 s |
+| `historia` | Situación con personaje u objeto → problema → giro | 15-25 s |
+| `dato` | Un número que crece → con qué se compara → qué significa para ti | 8-12 s |
+| `bucle` | El final encaja con el principio y se repite sin corte | 6-10 s |
+
+La secuencia gancho → problema → marca → app → alcance → CTA es **un anuncio**. En contenido orgánico no se usa: el logo no lleva
+escena propia, va en una esquina de la zona segura o al final.
+
+## Reglas
+
+1. **El primer cuadro ya dice algo.** Sin fundido desde negro, sin logo de entrada. Imagen, texto y voz cuentan lo mismo en el primer
+   segundo, y el gancho se entiende antes de los 2 s.
+2. **Se entiende sin sonido y mejora con sonido.** Lo que dice la voz sale como subtítulo; el titular no repite la frase entera.
+3. **Algo cambia cada 1-2 s:** un corte, un dato, un movimiento. Nada se mueve sin motivo.
+4. **Un solo tema.** Si hay dos, son dos videos.
+5. **El final abre conversación o cierra el bucle:** una pregunta concreta que se responda con una palabra, o el siguiente paso. Una
+   sola acción.
+6. **Que valga la pena enviarlo:** pregúntate a quién se lo mandaría alguien y por qué. Si no hay respuesta, cambia la idea.
+7. **Sin marcas de agua** de otra red ni de otra app: se sube el MP4 original en cada una.
+8. **Datos verificados** el mismo día y con su fecha en el texto del post si cambian (precios, disponibilidad).
+
+## Antes de animar
+
+Escribe el guion en una tabla y revísala entera: segundo, qué se ve, qué se lee (≤ 6 palabras), qué se oye y qué se mueve. Si tapando
+la columna "qué se ve" sigue siendo el mismo video que el anterior, cambia de estructura.
+
+## Medir
+
+A los 7 días anota por pieza: vistas, retención a los 3 s, tiempo medio, envíos, guardados y seguidores nuevos. Compara estructuras, no
+temas, y solo con alcance parecido. Con pocas cuentas alcanzadas no hay conclusión: es un problema de distribución.
+
+Parte de estas ideas viene de la skill `social` de [marketingskills](https://github.com/coreyhaines31/marketingskills) (MIT).

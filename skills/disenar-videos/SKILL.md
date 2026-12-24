@@ -1,9 +1,9 @@
 ---
 name: disenar-videos
-description: "Crea videos de dos tipos. (1) Guías y tutoriales de una plataforma, horizontales, con voz en off, zoom, cursor, resaltados, subtítulos y capítulos, grabados de la app real. (2) Anuncios verticales (TikTok, Reels, Stories) con la línea gráfica del proyecto, escenas en Figma Motion y montaje con ffmpeg. Usar cuando se pida un video, tutorial, guía en video, video explicativo, capacitación, demo de la app, reel, TikTok, anuncio en video, video promocional, \"animar un post\" o \"un video como el de bienvenida\". Claude escribe el guion y valida fotogramas; los agentes investigan referencias y revisan textos."
+description: "Crea videos de dos tipos. (1) Guías y tutoriales de una plataforma, horizontales, con voz en off, zoom, cursor, resaltados, subtítulos y capítulos, grabados de la app real. (2) Reels verticales (Instagram, TikTok, Shorts, Stories), orgánicos o anuncios, animados con la línea gráfica del proyecto y con control automático de lo que tapa la interfaz de cada red. Usar cuando se pida un video, tutorial, guía en video, video explicativo, capacitación, demo de la app, reel, TikTok, anuncio en video, video promocional, \"animar un post\" o \"un video como el de bienvenida\". Claude escribe el guion y valida fotogramas; los agentes investigan referencias y revisan textos."
 ---
 
-# Diseñar videos (referencias → Figma Motion → MP4)
+# Diseñar videos (guion → animación → control → MP4)
 
 La misma lógica que `disenar-posts`, con tiempo: cada escena es una pieza de la línea gráfica que además se mueve.
 Claude decide el guion, arma, anima y valida mirando fotogramas. Los agentes buscan referencias y redactan los textos
@@ -14,7 +14,25 @@ Claude decide el guion, arma, anima y valida mirando fotogramas. Los agentes bus
 | Pedido | Camino |
 |---|---|
 | Guía, tutorial, capacitación, "explica cómo se usa", demo con voz | **[referencias/guias.md](referencias/guias.md)**. No necesita Figma ni línea gráfica de marketing: usa el logo, los colores y la fuente de la app. El resto de esta página no aplica |
-| Anuncio, reel, TikTok, promoción | Lo que sigue en esta página |
+| **Reel orgánico**, TikTok, Short, "un post en video" | Lo que sigue, con el **motor de reels** (`scripts/reel/`). Es el formato por defecto para redes |
+| Anuncio con componentes de Figma ya animados | Lo que sigue, con Figma Motion (`referencias/montaje.md`) |
+
+## Motor de reels
+
+```bash
+# Desde el proyecto (usa su Playwright). Primero la hoja de control, luego el video.
+node <esta skill>/scripts/reel/reel.mjs <guion.mjs> <salida> --fotos      # control.jpg: 2 instantes por escena con la zona tapada en rojo
+node <esta skill>/scripts/reel/reel.mjs <guion.mjs> <salida> [--musica=pista.mp3]   # 9x16.mp4 + portada.jpg
+```
+
+El guion exporta `{ id, fuentes, css, voz?, escenas: [{ id, dur | voz, html, fondo, transicion }] }`: cada escena es HTML y CSS, con las
+animaciones de `scripts/reel/movimiento.css` (`m-golpe`, `m-pop`, `m-gira`, `m-cuenta`, `m-traza`, `m-barre`…; `--t` = cuándo, `--d` =
+cuánto). Transiciones: `corte`, `sube`, `desliza`, `circulo`, `funde`. Muestra: `scripts/reel/ejemplo.mjs`.
+
+- **No genera el video** si un texto o un `[data-clave]` queda bajo la interfaz de la red, dos textos se enciman o la letra mide menos de
+  32 px. Marca con `data-clave="nombre"` las imágenes que deben verse enteras y con `data-decorativo` lo que puede taparse.
+- Clip de la app: `<img data-clip="clip.webm" data-desde="2" data-vel="1.2">`.
+- Con `voz` en una escena, el tiempo lo pone la locución y salen subtítulos palabra por palabra (estilo: `.subs`).
 
 ## Configuración del proyecto (obligatoria)
 
@@ -39,12 +57,17 @@ referencia aprobado, no sirve.
 2. **Imágenes reales:** producto real, capturas y clips de la app. Los clips no pueden mostrar perfiles, nombres ni
    fotos de usuarios: revisa el clip fotograma a fotograma antes de usarlo. La IA solo cubre lo que no existe y respeta
    las prohibiciones del proyecto (por ejemplo, "sin personas").
-3. **Movimiento con propósito:** un mensaje por escena (2-5 palabras), con el gancho en los primeros 2 s y el CTA con
-   la URL al final y sostenido.
-4. **Música al publicar:** el MP4 sale con pista muda. La música se agrega en la red, desde su librería comercial, con
-   el estilo que fija la línea gráfica, y queda indicada en `copy.txt`. Nunca se incrusta música con derechos.
-5. **Solo promesas verdaderas**, aviso legal en el caption y UTM en el enlace, como en los posts.
-6. **Créditos, cuentas y dinero:**
+3. **Movimiento con propósito:** un mensaje por escena (2-6 palabras), con el gancho en los primeros 2 s y una sola acción al
+   final.
+4. **Nada importante bajo la interfaz.** Texto, cifras y producto dentro de la zona `todas` de `referencias/zonas-seguras.md`; el fondo
+   llega a los bordes.
+5. **Ningún video repite la estructura de los últimos 6** (`referencias/guiones.md`). El video de referencia aprobado fija la marca y el
+   ritmo, no la secuencia de escenas.
+6. **Música al publicar:** el MP4 sale con pista muda. La música se agrega en la red, desde su librería comercial, con
+   el estilo que fija la línea gráfica, y queda indicada en `copy.txt`. Solo se incrusta música propia o
+   sin derechos de terceros.
+7. **Solo promesas verdaderas**, aviso legal en el caption y UTM en el enlace, como en los posts.
+8. **Créditos, cuentas y dinero:**
    - `export_video` y `generate_image` consumen recursos de Figma;
    - publicar exige que la cuenta exista, y nunca se crean cuentas desde el navegador automatizado;
    - pautar exige el OK explícito del usuario, con presupuesto y fechas.
@@ -53,9 +76,10 @@ referencia aprobado, no sirve.
 
 | Paso | Quién | Cómo |
 |---|---|---|
-| 1. Brief y guion | Claude | Objetivo, red y duración. Guion de 5-6 escenas con la estructura de la línea gráfica: gancho, problema, marca, app real, alcance y CTA |
+| 1. Brief y guion | Claude | Mira las portadas de los últimos 6 videos, elige otra estructura en `referencias/guiones.md` y escribe la tabla del guion: segundo, qué se ve, se lee, se oye y se mueve |
 | 2. Referencias | Agente o Claude con Playwright | Búsquedas de `referencias/montaje.md` § 1. Hoja de contacto con `~/.claude/skills/disenar-posts/scripts/hoja-contacto.py`. Elige un patrón de movimiento por escena |
-| 3. Escenas | Claude (MCP Figma) | Carga `figma-use`, `figma-generate-design` y `figma-use-motion`. Un marco 1080×1920 por escena con los componentes del proyecto y dentro de la zona segura. Revisa las escenas estáticas con `screenshot` |
+| 3a. Reel | Claude o agente | Guion `.mjs` para el motor de reels y `--fotos`. Corrige hasta que no haya problemas; salta al paso 6 |
+| 3b. Escenas en Figma | Claude (MCP Figma) | Carga `figma-use`, `figma-generate-design` y `figma-use-motion`. Un marco 1080×1920 por escena con los componentes del proyecto y dentro de la zona segura. Revisa las escenas estáticas con `screenshot` |
 | 4. Animación | Claude (MCP Figma) | Keyframes y `TextStagger` según la sección Movimiento de la línea gráfica y `referencias/montaje.md` § 4 |
 | 5. Export y montaje | Claude | `export_video` por escena, a 30 fps y calidad `high`. Descarga enseguida. Recorta el clip real y monta con ffmpeg (`xfade`, `tpad` y pista muda) |
 | 6. Validación | Claude | Hoja de fotogramas con ffmpeg (`select` + `tile`) leída con Read. Corrige y reexporta solo las escenas falladas |
@@ -64,15 +88,19 @@ referencia aprobado, no sirve.
 ## Validación (Claude, mirando fotogramas)
 
 - [ ] Cada escena, pausada, pasa la validación de un post: marca, legibilidad en 375 px y nada cortado.
-- [ ] Se parece al video de referencia aprobado: ritmo, fondos y tipo de transiciones.
-- [ ] Nada importante cae fuera de la zona segura.
+- [ ] Se reconoce la marca del video de referencia aprobado (color, fuente, ritmo), pero la estructura no es la de los últimos 6.
+- [ ] Nada importante bajo la interfaz: `reel.mjs` sin problemas o, si viene de Figma, los fotogramas revisados contra
+      `referencias/zonas-seguras.md`. Lo de afuera tampoco queda vacío.
 - [ ] El gancho se lee antes de los 2 s y el CTA con la URL queda sostenido al final.
 - [ ] El clip real no muestra datos de terceros.
-- [ ] El MP4 es 1080×1920, 30 fps, H.264 + AAC (mudo), `faststart`.
+- [ ] El MP4 es 1080×1920, 30 fps, H.264 + AAC, `faststart`.
 - [ ] El `copy.txt` incluye la música sugerida, la UTM y el aviso legal.
 
 ## Referencias
 
+- `referencias/guiones.md`: 11 estructuras de reel y las reglas del gancho y el cierre. **Se lee siempre.**
+- `referencias/zonas-seguras.md`: medidas por red con su fuente. **Se lee siempre.**
+- `scripts/reel/`: motor de reels, animaciones, zonas y ejemplo.
 - `referencias/guias.md` y `scripts/guia/`: videos guía con voz grabados de la app real.
 - `referencias/montaje.md`: herramientas, búsqueda de referencias, animación por tipo de elemento, comandos de ffmpeg y
   entrega.

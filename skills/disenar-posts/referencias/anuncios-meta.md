@@ -7,7 +7,7 @@ Comprueba las cifras en Ads Manager antes de lanzar: Meta las cambia.
 | Ubicación | Tamaño | Zona segura |
 |---|---|---|
 | Feed (FB/IG) | **4:5, 1080×1350** (1:1 también vale) | 72 px en los bordes |
-| Stories y Reels | **9:16, 1080×1920** | ~250 px libres arriba y ~340 px abajo (ahí van el botón y el texto del anuncio) |
+| Stories y Reels | **9:16, 1080×1920** | Libres ~270 px arriba, ~672 px abajo y ~65 px a cada lado. Ver `disenar-videos/referencias/zonas-seguras.md` |
 
 - **Un anuncio, dos tamaños:** sube 4:5 y 9:16 del mismo diseño ("personalizar por ubicación") para que Meta no recorte.
 - **Poco texto en la imagen:** ya no hay regla del 20 %, pero las piezas con menos texto suelen rendir mejor. El
