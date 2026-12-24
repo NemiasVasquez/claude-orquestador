@@ -265,7 +265,7 @@ let contexto;
 async function app(e) {
   const ctx = e.sinSesion ? await navegador.newContext({ ...g.contexto, viewport: VISTA, deviceScaleFactor: 2, locale: "es-PE", timezoneId: "America/Lima" }) : contexto;
   const p = e.sinSesion ? await ctx.newPage() : (contexto.pages()[0] ?? (await contexto.newPage()));
-  if (!e.sinSesion && !p.lista) { await prepararPagina(p); p.lista = true; }
+  if (!p.lista) { await prepararPagina(p); p.lista = true; }
   if (e.ruta) { await p.goto(e.ruta); await quieta(p); await p.waitForTimeout(1600); } // los gráficos crecen al entrar
   const ini = t;
   const eventos = [];

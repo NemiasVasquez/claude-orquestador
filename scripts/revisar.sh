@@ -8,7 +8,7 @@ set -u
 if [ "${1:-}" = --rama ]; then
   source "$(dirname "$0")/comun.sh" ""
   WT=$(git rev-parse --show-toplevel) || exit 2
-  RAIZ=$WT; BASE=${2:-origin/main}; ID=rama; AGENTE=""; TAREA=""; LOG="$(mktemp -d)/revision"
+  RAIZ=$WT; BASE=${2:-origin/main}; ID=rama; AGENTE=""; TAREA=""; TMP=$(mktemp -d); LOG="$TMP/revision"; trap 'rm -rf "$TMP"' EXIT
   [ -z "$(git -C "$WT" status --porcelain --untracked-files=no)" ] || echo "AVISO: hay cambios sin commit; no entran en la revisión."
 else
   source "$(dirname "$0")/comun.sh" "${1:?Uso: revisar.sh <ID> | --rama [base]}"
@@ -48,12 +48,15 @@ secretos=$(git -C "$WT" diff -U0 "$DESDE" HEAD | grep -E '^\+' | grep -cE 'AKIA[
 [ "$secretos" = 0 ] || mal "$secretos línea(s) con aspecto de clave o token"
 
 # 3. Verificación que pide la tarea
+hechas=0
 while IFS= read -r c; do
   [[ -z "$c" || "$c" == \#* || "$c" == \<* ]] && continue
+  hechas=$((hechas + 1))
   if salida=$(cd "$WT" && timeout "${ORQ_VERIFICAR_SEG:-600}" bash -c "$c" 2>&1 </dev/null); then echo "  ok     $c"
   else mal "$c"; tail -15 <<<"$salida" | sed 's/^/         /'; fi
-done < <(awk '/^## Verificaci/{v=1} v&&/^```bash/{b=1;next} b&&/^```/{exit} b' <<<"$tarea")
+done < <(awk '/^## Verificaci/{v=1;next} v&&!b&&/^## /{exit} v&&/^```bash/{b=1;next} b&&/^```/{exit} b' <<<"$tarea")
 
+[ -z "$tarea" ] || [ $hechas -gt 0 ] || echo "  AVISO  la tarea no trae comandos de verificación"
 [ $falla = 0 ] || { echo "VEREDICTO: CAMBIOS (corrige esto antes de pedir la revisión cruzada)"; exit 1; }
 
 # 4. Revisión cruzada: nunca el mismo agente que lo hizo; si uno no responde, sigue el siguiente

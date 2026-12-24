@@ -66,16 +66,16 @@ const total = t;
 async function vozGoogle(e, base) {
   if (existsSync(`${base}.json`)) return;
   mkdirSync(dirname(base), { recursive: true });
+  if (!VOZ.proyecto || !VOZ.modelo) throw new Error("voz con proveedor google necesita `modelo` y `proyecto`");
   const token = spawnSync("gcloud auth print-access-token", { shell: true, encoding: "utf8" }).stdout?.trim();
   if (!token) throw new Error("Sin sesión de Google: corre `gcloud auth login`");
   const esperado = e.voz.length / 13, crudo = `${base}.crudo.mp3`;
   for (let intento = 1; ; intento++) {
-    const r = await fetch("https://texttospeech.googleapis.com/v1/text:synthesize", {
+    const j = await fetch("https://texttospeech.googleapis.com/v1/text:synthesize", {
       method: "POST", signal: AbortSignal.timeout(60000),
       headers: { Authorization: `Bearer ${token}`, "x-goog-user-project": VOZ.proyecto, "Content-Type": "application/json; charset=utf-8" },
       body: JSON.stringify({ input: { prompt: `${VOZ.estilo ?? ""} ${e.tono ?? ""}`.trim(), text: e.voz }, voice: { languageCode: VOZ.idioma ?? "es-US", name: VOZ.voz, modelName: VOZ.modelo }, audioConfig: { audioEncoding: "MP3" } }),
-    });
-    const j = await r.json();
+    }).then((r) => r.json()).catch((err) => ({ error: err })); // red caída o respuesta que no es JSON: se reintenta
     if (j.audioContent) {
       writeFileSync(crudo, Buffer.from(j.audioContent, "base64"));
       // A veces repite la frase o lee la indicación: se nota porque dura mucho más.

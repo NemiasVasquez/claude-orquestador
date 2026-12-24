@@ -27,7 +27,8 @@ def fuente(tam, peso):
         from fontTools.ttLib import TTFont
         f = TTFont(M["fuente"]); f.flavor = None; f.save(ttf)
     f = ImageFont.truetype(str(ttf), tam)
-    f.set_variation_by_axes([peso])
+    try: f.set_variation_by_axes([peso])
+    except OSError: pass  # fuente estática: un solo peso
     return f
 
 @lru_cache(12)
@@ -270,6 +271,7 @@ def mezclar(musica):
         m = pcm("-i", musica, "-af", "silenceremove=start_periods=1:start_threshold=-45dB,acompressor=threshold=-28dB:ratio=3:attack=80:release=900,equalizer=f=2500:t=o:w=2:g=-5,loudnorm=I=-16:TP=-1.5:LRA=7")
         r = np.sqrt((m[:len(m) // sr * sr].reshape(-1, sr * 2) ** 2).mean(1)); firme = np.nonzero(r > np.median(r) * 0.5)[0]
         m = m[:(firme[-1] + 1) * sr]  # sin el final apagado de la pista: el cierre lo hace el video
+        if len(m) < largo and len(m) < 10 * sr: sys.exit("La música dura menos de 10 s: usa una pista más larga")
         while len(m) < largo:  # si es corta, se une consigo misma con un fundido de 4 s
             n = 4 * sr; r = np.linspace(0, 1, n)[:, None]
             m = np.vstack([m[:-n], m[-n:] * np.cos(r * np.pi / 2) + m[:n] * np.sin(r * np.pi / 2), m[n:]]).astype(np.float32)
