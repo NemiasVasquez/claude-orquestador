@@ -29,6 +29,9 @@ escena propia, va en una esquina de la zona segura o al final.
    lo demás se mira en `portada.jpg`. El movimiento viene después (`m-late`).
    El **desenlace o la primera respuesta llega antes del segundo 5**, no al final.
 2. **Se entiende sin sonido y mejora con sonido.** Lo que dice la voz sale como subtítulo; el titular no repite la frase entera.
+   **Una frase, una idea, sin palabras repetidas:** «¿Cuántas de estas pagan una de estas?» no se entiende; «¿Con cuántas cartas de 32
+   céntimos compras la dorada?», sí. Nombra las cosas (la dorada, la barata) en vez de «esta» y «la otra», y léela en voz alta: si hay que
+   oírla dos veces, se reescribe. El motor rechaza una palabra repetida en la misma escena (`repite: true` si es a propósito).
 3. **Algo cambia cada 1-2 s:** un corte, un dato, un movimiento. Nada se mueve sin motivo.
 4. **Un solo tema.** Si hay dos, son dos videos.
 5. **El final abre conversación o cierra el bucle:** una pregunta concreta que se responda con una palabra, o el siguiente paso. Una

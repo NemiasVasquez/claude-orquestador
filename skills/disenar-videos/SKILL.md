@@ -33,7 +33,7 @@ cuánto). Transiciones: `corte`, `sube`, `desliza`, `circulo`, `funde`. Muestra:
   32 px. Marca con `data-clave="nombre"` las imágenes que deben verse enteras y con `data-decorativo` lo que puede taparse.
 - Clip de la app: `<img data-clip="clip.webm" data-desde="2" data-vel="1.2">`.
 - **Voz obligatoria:** el guion sin `voz` no genera video. Cada escena se escribe con lo que se dice; el tiempo lo pone la locución y salen
-  subtítulos palabra por palabra (estilo: `.subs`). `voz: { proveedor: "google", voz, modelo, estilo, tempo, proyecto }` usa Gemini TTS con la
+  subtítulos en una tira de una línea (altura: `subsY`; estilo: `.subs`). `voz: { proveedor: "google", voz, modelo, estilo, tempo, proyecto }` usa Gemini TTS con la
   sesión de `gcloud` (voz con licencia para publicar); sin proveedor usa `edge-tts`, que solo sirve para pruebas y uso interno.
 - **Historias y posts:** una sola escena con `--fotos --sin-voz` deja la imagen en `portada.jpg`; con `alto: 1350`, un post 4:5. En las
   historias deja libre el sitio del sticker (encuesta, pregunta, enlace), que se pone en la app.

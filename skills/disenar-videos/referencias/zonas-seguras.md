@@ -28,6 +28,8 @@ están en `scripts/reel/zonas.json` y `reel.mjs` las comprueba.
 - **No dejes vacío lo de afuera:** el fondo y los objetos siguen hasta el borde. Un video con todo apretado al centro y franjas lisas
   abajo se ve sin terminar.
 - **Portada:** el perfil de Instagram la recorta al centro. Deja el titular entre y=288 y y=1248 y también se verá ahí.
-- **Subtítulos:** dentro de la zona, máximo 4 palabras a la vez, y no en el mismo sitio que otro texto. Los automáticos de la red van
+- **Subtítulos:** dentro de la zona, una sola línea en una sola tira, máximo 4 palabras a la vez, siempre a la misma altura y sobre fondo
+  limpio: ni encima de otro texto, ni de una imagen, ni del personaje (el motor lo rechaza). Reserva la franja con `subsY` (por ejemplo 700,
+  entre el titular y el objeto) o deja la de abajo. Los automáticos de la red van
   apagados si el video ya los trae.
 - **Stories:** además, no pongas nada donde irá el sticker de enlace.
