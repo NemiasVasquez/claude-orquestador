@@ -14,19 +14,19 @@ pide, vuelve a correr `instalar.sh`. Por eso **todo entra por PR** y `main` nunc
 2. Cambios con commits en formato `tipo(alcance): descripción` (como el historial).
 3. Prueba local mínima:
    ```bash
-   bash scripts/agentes.sh
-   for f in instalar.sh scripts/*.sh agentes/*.sh; do bash -n "$f"; done
+   bash scripts/verificar.sh            # --completo si tocaste el motor de reels
+   bash scripts/revisar.sh --rama       # secretos y revisión cruzada de otro agente
    ```
 4. `git push -u origin <rama>` y abre el PR hacia `main` (la plantilla pide cómo lo probaste).
 5. El pipeline **Validación del orquestador** corre en el runner del servidor: Gitleaks, sintaxis y ShellCheck de los
-   scripts, sintaxis de Node y estructura de la skill (frontmatter y adaptadores). Debe quedar en verde.
+   scripts, y `scripts/verificar.sh` (sintaxis, frontmatter, adaptadores y enlaces de todas las skills). Debe quedar en verde.
 6. Una persona distinta al autor revisa y aprueba.
 7. **Squash and merge**. Ese merge es el despliegue.
 8. Avisa al equipo si hay que correr `instalar.sh` o tocar `~/.config/orquestar-agentes/config` (la plantilla del PR
    lo pregunta). Cada persona: `git switch main && git pull`.
 
 **Actualización automática:** al empezar cada sesión, Claude corre `scripts/actualizar.sh`: hace `git pull` (solo si la
-copia está en `main` y limpia), agrega a Claude Code el MCP `chrome-devtools` si falta y vuelve a correr
+copia está en `main` y limpia), reinstala las skills de `skills/` que cambiaron (sin pisar las editadas a mano), agrega a Claude Code el MCP `chrome-devtools` si falta y vuelve a correr
 `configurar-agentes.js` para los MCP de los agentes. Un MCP nuevo para todos se agrega ahí y en `configurar-agentes.js`.
 
 Para volver atrás: `git revert` del merge en un PR nuevo, por el mismo flujo.

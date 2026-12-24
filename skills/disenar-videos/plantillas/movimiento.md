@@ -3,8 +3,9 @@
 > Lo lee la skill `disenar-videos`. Copia esta sección al final de `docs/marketing/linea-grafica.md` y complétala.
 
 - **Formato:** 1080×1920, 30 fps, de <15-20> s, con 5-6 escenas.
-- **Zona segura (TikTok y Reels):** <150> px arriba, <400> px abajo y <120> px a la derecha.
-- **Estructura:**
+- **Zona segura:** la zona `todas` de la skill (288 arriba, 672 abajo, 120 izquierda, 192 derecha y 300 desde y=840).
+- **Estructura en orgánico:** cambia en cada video (`referencias/guiones.md` de la skill).
+- **Estructura en anuncios:**
   1. gancho (≤ 2 s, fondo `<color de marca>`);
   2. problema;
   3. marca o revelación;
@@ -18,6 +19,8 @@
 - **Listas:** cada elemento entra 0,25-0,3 s después del anterior, con `TRANSLATION_Y` de 60-80 a 0.
 - **Fondo vivo:** brillo radial de `<acento>` que crece, o zoom lento de la imagen (1,15 a 1).
 - **Transiciones:** `xfade` de 0,25 s: <slideup, fade, circleopen, slideleft>.
+- **Voz:** <obligatoria en todo video: proveedor, voz, estilo y velocidad; siempre la misma>
+- **Personaje:** <archivo y función del personaje animado, o "no tiene">
 - **Música:** <estilo: energético, electrónico o lo-fi, BPM aproximado>, desde la librería comercial de la red al
   publicar. Nunca se incrusta música con derechos.
 - **Componentes de Figma para video:** píldora `<id>`, producto o slab `<id>`, pie `<id>`. Escenas:

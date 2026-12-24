@@ -57,7 +57,10 @@ trabajan). `instalar.sh` las copia a `~/.claude/skills/`. Detalle y cómo agrega
 
 | Skill | Para qué |
 |---|---|
-| `disenar-posts` | Posts y anuncios para Facebook e Instagram, del pin de Pinterest a Figma y al PNG con caption |
+| `posicionamiento-web` | SEO, GEO (respuestas de IA) y AEO: auditor de un minuto, diagnóstico, mejoras y comprobación en producción |
+| `disenar-videos` | Reels para Instagram, TikTok y Shorts con control de lo que tapa cada red, y videos guía con voz |
+| `disenar-posts` | Posts y anuncios para Facebook e Instagram, sin repetir la estructura de los anteriores |
+| `crear-noticias` | Noticias verificadas con fuentes oficiales, para la web y las redes |
 
 Para crear otra: `bash scripts/nueva-skill.sh <nombre> "<cuándo usarla>"` y luego `bash scripts/instalar-skills.sh`.
 

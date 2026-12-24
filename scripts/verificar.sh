@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Comprueba el orquestador entero. Es lo mismo que corre GitHub en cada PR.
+#   verificar.sh              sintaxis, estructura de las skills y enlaces
+#   verificar.sh --completo   además, el motor de reels (desde un proyecto con playwright, y con ffmpeg)
+DIR=$(cd "$(dirname "$0")/.." && pwd); AQUI=$PWD; falla=0
+cd "$DIR" || exit 2
+paso() { local n=$1; shift; if salida=$("$@" 2>&1); then echo "ok     $n"; else echo "FALLA  $n"; sed 's/^/       /' <<<"$salida" | tail -20; falla=1; fi; }
+bash_ok() { local f; for f in instalar.sh scripts/*.sh agentes/*.sh; do bash -n "$f" || return 1; done; }
+node_ok() { local f; while IFS= read -r f; do node --check "$f" || return 1; done < <(git ls-files --cached --others --exclude-standard '*.js' '*.mjs'); }
+python_ok() { local f; while IFS= read -r f; do "$PY" -I -c 'import ast,sys; ast.parse(open(sys.argv[1], encoding="utf-8").read())' "$f" || return 1; done < <(git ls-files --cached --others --exclude-standard '*.py'); }
+adaptadores_ok() {
+  local f; for f in agentes/*.sh; do
+    ( source "$f"
+      for v in INSTALAR LOGIN FUERTE; do [ -n "${!v}" ] || { echo "$f: falta $v"; exit 1; }; done
+      for fn in agente_lanzar agente_reintentar agente_modelos; do declare -F "$fn" >/dev/null || { echo "$f: falta $fn"; exit 1; }; done ) || return 1
+  done; }
+paso "Sintaxis bash" bash_ok
+paso "Sintaxis Node" node_ok
+PY=$(command -v python3 || command -v python); if [ -n "$PY" ] && "$PY" -c '' 2>/dev/null; then paso "Sintaxis Python" python_ok; else echo "omitido Sintaxis Python (no hay python)"; fi
+paso "Adaptadores de agentes" adaptadores_ok
+paso "Skills: frontmatter, enlaces y rutas" node scripts/verificar-skills.js
+if [ "${1:-}" = --completo ]; then cd "$AQUI" && paso "Motor de reels" node "$DIR/skills/disenar-videos/scripts/reel/probar.mjs"; fi
+[ $falla = 0 ] && echo "Todo en orden."
+exit $falla

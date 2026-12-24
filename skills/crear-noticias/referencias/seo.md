@@ -9,14 +9,14 @@
 
 ## Título (primera línea del texto web)
 
-- Hasta el límite de `config.md` (por defecto 60–70 caracteres para que no se corte en Google).
+- Hasta el límite de `config.md` (por defecto, 60 caracteres). Google no fija un máximo: corta según el ancho de pantalla.
 - Nombre propio al inicio + hecho concreto + dato que diferencia (fecha, región, cifra).
   Bien: `Pokémon TCG: Mega Evolución sale el 14 de noviembre en Latinoamérica`.
   Mal: `¡Increíble novedad para los fans!`.
 
 ## Estructura del texto web
 
-1. **Entrada** (1–2 frases): qué, cuándo, dónde; la palabra clave aquí.
+1. **Entrada** (1–2 frases): qué, cuándo, dónde; la palabra clave aquí. Debe entenderse sola, fuera de la página.
 2. **Detalles** en párrafos cortos o lista: cartas, precios, reglas, fechas por región.
 3. **Por qué importa** al público (cómo cambia el juego, el mercado o las colecciones).
 4. **Enlaces internos** del sitio que pida `config.md` (catálogo, colección, expansión, perfil o sección).
@@ -24,6 +24,9 @@
 6. Aviso legal del proyecto si `config.md` lo pide.
 
 Respeta el límite de caracteres del sitio; si es corto, prioriza 1, 5 y un enlace interno.
+
+Si el texto responde preguntas reales del público, cada una va como encabezado (o en una línea propia, si el sitio la convierte en
+encabezado) y su respuesta empieza por el dato. Para el SEO, GEO y AEO del resto del sitio: skill `posicionamiento-web`.
 
 ## Datos estructurados e indexación
 

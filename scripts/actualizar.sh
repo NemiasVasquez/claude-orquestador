@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Al empezar cada sesión: trae la skill de main y pone lo que una actualización agregue (MCP de Claude y de agentes).
+# Al empezar cada sesión: trae la skill de main, instala las skills del equipo que cambiaron y pone lo que una actualización
+# agregue (MCP de Claude y de agentes).
 # Uso: bash ~/.claude/skills/orquestar-agentes/scripts/actualizar.sh
 DIR_SKILL=$(cd "$(dirname "$0")/.." && pwd)
 
@@ -9,6 +10,9 @@ if [ "$(git -C "$DIR_SKILL" branch --show-current 2>/dev/null)" = main ] && [ -z
   git -C "$DIR_SKILL" pull -q --ff-only 2>/dev/null || echo "AVISO: no se pudo hacer git pull de la skill."
   [ "$antes" != "$(git -C "$DIR_SKILL" rev-parse HEAD)" ] && echo "Skill actualizada: $(git -C "$DIR_SKILL" log -1 --format=%s)"
 fi
+
+# Skills de skills/*: solo copia las que cambiaron y nunca pisa una que alguien editó (avisa).
+bash "$DIR_SKILL/scripts/instalar-skills.sh"
 
 # MCP de navegador para Claude Code (alcance usuario). No pide cuenta.
 if ! grep -qs '"chrome-devtools"' "$HOME/.claude.json"; then
@@ -22,3 +26,4 @@ fi
 
 # MCP y reglas de los agentes del CLI: idempotente, solo agrega lo que falte.
 command -v node >/dev/null 2>&1 && node "$DIR_SKILL/scripts/configurar-agentes.js" "$DIR_SKILL" >/dev/null
+exit 0

@@ -34,9 +34,14 @@ verificación habituales.
 |---|---|---|---|
 | Mecánica: renombrar, docs, pruebas simples | `gemini-3.8-flash-low` | `opencode/big-pickle` | defecto |
 | Un módulo con pruebas, UI normal | `gemini-3.8-flash-medium` | `opencode/big-pickle` | defecto |
-| Difícil: dinero, concurrencia, seguridad, algoritmos, refactor grande | — | — | **`codex`** (`@high`) |
-| Falló dos veces | `claude-sonnet-5-5-high` (cuota de Google) | `opencode/nemotron-3-ultra-free` | `codex` (`@high`) |
-| Último recurso antes de Claude | — | — | `codex` `@xhigh` |
+| Difícil: dinero, concurrencia, seguridad, algoritmos, refactor grande | `gemini-4-argon-high` si no hay codex | — | **`codex`** (`@high`) |
+| Falló dos veces | `gemini-4-argon-high` → `claude-sonnet-5-5-high` | `opencode/nemotron-3-ultra-free` | `codex` (`@high`) |
+| Último recurso antes de Claude | `claude-opus-5-5-high` | — | `codex` `@xhigh` |
+
+- **agy tiene dos cuotas separadas:** Gemini (`gemini-*`) por un lado, y Claude + GPT-OSS (`claude-*`, `gpt-oss-*`)
+  por otro. Un `quota reached` con un modelo `claude-*` **no** agota agy: reintenta con `gemini-4-argon-high` en el
+  mismo agente antes de cambiar de agente (y al revés). Para saber qué familia tiene cuota sin gastar una tarea:
+  `bash scripts/consultar.sh agy "Responde solo: ok" <modelo>`.
 
 - **Codex**: el modelo se escribe `<modelo>@<esfuerzo>`; `@high` (defecto) y `@xhigh` usan el modelo de
   `~/.codex/config.toml`. Gasta la cuota de ChatGPT: no lo uses para lo mecánico.
@@ -57,13 +62,15 @@ Desde el repo. En `..` quedan `wt-<repo>-<ID>/` y `<repo>-<ID>.{jsonl,meta,setup
 | `lanzar.sh <agente> <ID> [modelo\|-] [base]` | Worktree + rama `agente/<ID>`, push bloqueado, tarea, `AGENTS.md` y guías en `.agentes/`, dependencias según lockfile (`SETUP="cmd"` / `SETUP=:`), lanza, commit y resumen |
 | `resumen.sh <ID>` | Respuesta final, denegadas, ALERTA de push, errores, commits, diff, sin commit, reporte |
 | `reintentar.sh <ID> "<msg>" [modelo\|+\|-] [agente]` | Misma conversación (o agente nuevo en el mismo worktree), commit y resumen |
+| `revisar.sh <ID>` · `--rama [base]` | Alcance, secretos, verificación de la tarea y revisión cruzada. Sale con 0 aprobado, 1 corregir, 3 revisa Claude. Lo llaman solos `lanzar.sh` y `reintentar.sh` |
+| `verificar.sh [--completo]` | Comprueba la propia skill: sintaxis, adaptadores, frontmatter y enlaces; `--completo` prueba el motor de reels |
 | `limpiar.sh <ID>` | Quita worktree, rama y registros (`FORZAR=1` si no está integrada) |
 | `consultar.sh <agente> "<pregunta>" [modelo\|-] [archivos]` | Consulta sin repo en una carpeta temporal; imprime solo la respuesta |
 
 ## 4. Tipos de tarea
 
 - **Implementar** (`<MOD>-<n>`): la normal.
-- **Revisión cruzada** (`REV-<ID>`): revisa `git diff <base>..agente/<ID>` **sin editar código** y lista hallazgos
+- **Revisión cruzada**: la hace `revisar.sh`. Como tarea aparte (`REV-<ID>`) solo si es grande o delicada: revisa `git diff <base>..agente/<ID>` **sin editar código** y lista hallazgos
   con archivo:línea y gravedad. Claude comprueba solo los graves.
 - **Navegador** (`E2E-<ID>`): levanta la app, la recorre con Playwright MCP y reporta (capturas en
   `docs/agentes/reportes/`). La tarea dice URL, usuario de prueba y pasos.

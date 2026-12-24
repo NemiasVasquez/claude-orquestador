@@ -31,6 +31,13 @@ Ubicar sus `SKILL.md` instalados: `find ~/.claude/plugins -name SKILL.md -path '
 | Migraciones o cambios de API | `deprecation-and-migration`, `api-and-interface-design` |
 | Antes de desplegar | `shipping-and-launch` |
 
+## SEO y marketing (opcionales)
+
+| Paquete | Qué aporta | Cuidado |
+|---|---|---|
+| [claude-seo](https://github.com/AgriciDaniel/claude-seo) (MIT) | Revisiones por tema: técnico, schema, hreflang, imágenes, páginas en masa | Trae mínimos de palabras y cifras de "citabilidad" sin respaldo de Google: manda `posicionamiento-web/referencias/criterios.md` |
+| [marketingskills](https://github.com/coreyhaines31/marketingskills) (MIT) | `social`, `community-marketing`, `marketing-psychology`: ganchos, guiones y comunidad | Los porcentajes no traen fuente |
+
 ## Cambio de modelo al agotar cuota
 
 El orquestador ya lo hace sin proxy: `reintentar.sh <ID> "<error>" + [agente]` sube de modelo o cambia de agente.

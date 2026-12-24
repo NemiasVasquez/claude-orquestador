@@ -1,0 +1,41 @@
+/* Animaciones para reel.mjs. --t: cuándo empieza (s, desde el inicio de la escena). --d: cuánto dura. */
+[class*="m-"] { --t: 0s; --d: .5s; animation-delay: var(--t); animation-duration: var(--d); animation-fill-mode: both; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+
+/* Sube y aparece: texto de apoyo, filas de una lista. */
+.m-sube { animation-name: m-sube; }
+@keyframes m-sube { from { opacity: 0; transform: translateY(80px); } }
+/* Salta con rebote: el dato, la etiqueta, el protagonista. */
+.m-pop { animation-name: m-pop; }
+@keyframes m-pop { 0% { opacity: 0; transform: scale(.4) rotate(-8deg); } 60% { opacity: 1; transform: scale(1.08) rotate(1deg); } }
+/* Cae de grande a su tamaño: titular del gancho. */
+.m-golpe { animation-name: m-golpe; }
+@keyframes m-golpe { from { opacity: 0; transform: scale(1.6); filter: blur(12px); } }
+/* Entra de lado; --x cambia el sentido y la distancia. */
+.m-desliza { --x: -600px; animation-name: m-desliza; }
+@keyframes m-desliza { from { opacity: 0; transform: translateX(var(--x)); } }
+/* Se voltea como una carta; el padre necesita perspective. */
+.m-gira { animation-name: m-gira; --d: .8s; }
+@keyframes m-gira { from { transform: rotateY(180deg); } }
+/* Cuenta de --de a --a (enteros). Elemento vacío: el número lo pone la animación. */
+@property --m-n { syntax: "<integer>"; inherits: false; initial-value: 0; }
+.m-cuenta { --de: 0; --a: 100; --d: 1s; animation-name: m-cuenta; counter-reset: m var(--m-n); }
+.m-cuenta::after { content: counter(m); }
+@keyframes m-cuenta { from { --m-n: var(--de); } to { --m-n: var(--a); } }
+/* Dibuja una línea SVG; el trazo lleva pathLength="1". */
+.m-traza { animation-name: m-traza; stroke-dasharray: 1; }
+@keyframes m-traza { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* Se revela de izquierda a derecha: subrayados, barras, comparaciones. */
+.m-barre { animation-name: m-barre; }
+@keyframes m-barre { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -10% -10% 0); } }
+/* Zoom lento de fondo; --d igual a la duración de la escena. */
+.m-zoom { --d: 4s; animation-name: m-zoom; animation-timing-function: linear; }
+@keyframes m-zoom { from { transform: scale(1.15); } to { transform: scale(1); } }
+/* Destello que cruza; va en un hijo que cubre al objeto (el objeto con overflow: hidden). */
+.m-brillo { --d: .9s; animation-name: m-brillo; animation-timing-function: ease-in-out; background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, .7) 50%, transparent 60%); }
+@keyframes m-brillo { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+/* Tiembla: error, alerta. */
+.m-tiembla { animation-name: m-tiembla; animation-timing-function: linear; }
+@keyframes m-tiembla { 20%, 60% { transform: translateX(-14px) rotate(-1deg); } 40%, 80% { transform: translateX(14px) rotate(1deg); } }
+/* Se va hacia arriba: deja libre el sitio para lo siguiente. */
+.m-sale { --d: .35s; animation-name: m-sale; animation-timing-function: ease-in; }
+@keyframes m-sale { to { opacity: 0; transform: translateY(-80px); } }

@@ -1,0 +1,50 @@
+// Prueba del motor: lo correcto pasa y lo que se vería mal se rechaza. Desde un proyecto con playwright: node probar.mjs
+import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const aqui = dirname(fileURLToPath(import.meta.url)), dir = mkdtempSync(join(tmpdir(), "reel-"));
+const p = (extra, texto = "Hola mundo") => `<p style="position:absolute;left:130px;top:400px;font-size:80px;color:#fff;${extra}">${texto}</p>`;
+const casos = [
+  ["correcto", p(""), 0, ""],
+  ["arriba", p("top:100px"), 1, "tapado arriba"],
+  ["botones", p("left:600px;top:900px"), 1, "tapado derecha"],
+  ["abajo", p("top:1300px"), 1, "tapado abajo"],
+  ["cubierto", p("") + `<div style="position:absolute;left:100px;top:380px;width:300px;height:200px;background:#f00"></div>`, 1, "cubierto por div"],
+  ["encimado", p("") + p("top:420px", "Otro texto"), 1, "encimado con"],
+  ["chico", p("font-size:20px"), 1, "letra chica"],
+  ["imagen rota", p("") + `<img src="no-existe.png">`, 1, "No cargó"],
+  ["personaje encima", p("") + `<div data-personaje style="position:absolute;left:100px;top:380px"></div>`, 1, "cubierto por rect"],
+  ["decorativo", p("") + `<div data-decorativo>${p("top:50px", "fondo")}</div>`, 0, ""],
+];
+let mal = 0;
+writeFileSync(join(dir, "figura.mjs"), `export function figura() { return '<svg width="400" height="300"><rect width="400" height="300" fill="#0f0"/></svg>'; }`);
+const guion = (nombre, html) => {
+  const ruta = join(dir, `${nombre}.mjs`);
+  writeFileSync(ruta, `export default ${JSON.stringify({ id: nombre, personaje: { archivo: "figura.mjs", funcion: "figura" }, escenas: [{ id: "x", dur: 1, fondo: "#222", html }] })}`);
+  return ruta;
+};
+const reel = (ruta, ...mas) => new Promise((ok) => {
+  const h = spawn("node", [join(aqui, "reel.mjs"), ruta, dir, ...mas]);
+  let error = "";
+  h.stderr.on("data", (d) => { error += d; });
+  h.on("close", (codigo) => ok({ codigo, error }));
+});
+const espera = async (nombre, corrida, codigo, mensaje) => {
+  const r = await corrida, ok = r.codigo === codigo && r.error.includes(mensaje);
+  console.log(`${ok ? "ok    " : "FALLA "} ${nombre}`);
+  if (!ok) { mal++; console.log(r.codigo, r.error); }
+};
+try {
+  // De 3 en 3: cada caso abre un navegador.
+  const cola = casos.map(([nombre, html, codigo, mensaje]) => () => espera(nombre, reel(guion(nombre.replace(" ", "-"), html), "--fotos", "--sin-voz"), codigo, mensaje));
+  cola.push(() => espera("video", reel(join(aqui, "ejemplo.mjs"), "--sin-voz"), 0, ""), () => espera("sin voz", reel(guion("muda", p("")), "--fotos"), 1, "no tiene voz"));
+  await Promise.all([1, 2, 3].map(async () => { while (cola.length) await cola.shift()(); }));
+  await espera("portada repetida", reel(guion("otra", p("")), "--fotos", "--sin-voz", `--contra=${join(dir, "correcto")}`), 1, "REPITE");
+  if (!statSync(join(dir, "ejemplo/9x16.mp4")).size) throw new Error("video vacío");
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
+process.exit(mal ? 1 : 0);

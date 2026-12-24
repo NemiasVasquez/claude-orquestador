@@ -1,0 +1,7 @@
+{
+  "tiktok": { "arriba": 240, "abajo": 660, "izquierda": 120, "derecha": 120, "botones": { "desdeY": 840, "derecha": 300 } },
+  "tiktok-ancla": { "arriba": 252, "abajo": 1014, "izquierda": 120, "derecha": 240 },
+  "reels": { "arriba": 269, "abajo": 672, "izquierda": 65, "derecha": 65 },
+  "shorts": { "arriba": 288, "abajo": 672, "izquierda": 48, "derecha": 192 },
+  "todas": { "arriba": 288, "abajo": 672, "izquierda": 120, "derecha": 192, "botones": { "desdeY": 840, "derecha": 300 } }
+}

@@ -33,7 +33,7 @@ Si el agente falla por permisos de comandos en modo headless, Claude junta las U
 `hoja-contacto.py`.
 
 ## 2. Guion (Claude)
-Tiene 5 o 6 escenas y dura 15-20 s:
+Solo para **anuncios**; en contenido orgánico, usa `guiones.md`. Tiene 5 o 6 escenas y dura 15-20 s:
 1. **gancho** (pregunta o dolor) en 2 s;
 2. **problema**;
 3. **marca o revelación**;
@@ -46,7 +46,7 @@ Cada escena lleva un mensaje de 2 a 5 palabras.
 ## 3. Escenas en Figma
 - Un marco de 1080×1920 por escena, con nombre `<Serie> · Video · <n> · <nombre>`. Se reutilizan los componentes de la
   serie: píldora, slab o marco de producto y pie.
-- **Zona segura de TikTok y Reels:** 150 px arriba, 400 px abajo y 120 px a la derecha. Nada importante va ahí.
+- **Zona segura:** 288 px arriba, 672 px abajo, 120 px a la izquierda y 192 px a la derecha (300 desde y=840). Ver `zonas-seguras.md`.
 - Fondos alternados: color de la marca en el gancho y el CTA, oscuro en el medio.
 
 ## 4. Animación (por escena)

@@ -1,6 +1,6 @@
 ---
 name: orquestar-agentes
-description: Claude orquesta y delega en agentes de CLI (Antigravity/agy, OpenCode, Gemini CLI, Qwen Code, Codex) para ahorrar tokens de Claude. Usar en CUALQUIER proyecto o consulta con trabajo delegable, de código o no: implementar, probar en navegador, crear o revisar documentos (PDF, Word, Excel, PowerPoint), investigar, resumir, revisar código. Divide en tareas, elige agente y modelo (y los cambia o escala si falla), lanza en paralelo en worktrees, valida con un resumen corto e integra. También al retomar con "Lee docs/agentes/ESTADO.md y continúa".
+description: 'Claude orquesta y delega en agentes de CLI (Antigravity/agy, OpenCode, Gemini CLI, Qwen Code, Codex) para ahorrar tokens de Claude. Usar en CUALQUIER proyecto o consulta con trabajo delegable, de código o no: implementar, probar en navegador, crear o revisar documentos (PDF, Word, Excel, PowerPoint), investigar, resumir, revisar código. Divide en tareas, elige agente y modelo (y los cambia o escala si falla), lanza en paralelo en worktrees, valida con un resumen corto e integra. También al retomar con "Lee docs/agentes/ESTADO.md y continúa".'
 ---
 
 # Orquestar agentes
@@ -12,7 +12,7 @@ solo la sección que necesites.
 `$S` = `~/.claude/skills/orquestar-agentes`. Corre los scripts con la herramienta **Bash** (en Windows es Git Bash;
 desde PowerShell `~` no se expande y `bash` puede ser el de WSL) y escribe la ruta completa en cada llamada: las
 variables no pasan de una llamada a otra. Al empezar la sesión corre `bash $S/scripts/actualizar.sh` (git pull de la
-skill e instala los MCP nuevos; si dice "reinicia Claude Code", avísale al usuario). Luego, antes del primer reparto,
+skill, instala las skills del equipo que cambiaron y los MCP nuevos; si dice "reinicia Claude Code", avísale al usuario). Luego, antes del primer reparto,
 corre `bash $S/scripts/agentes.sh`:
 dice qué agentes están instalados, sus modelos y para qué es fuerte cada uno. Si falta alguno, dile al usuario
 el comando de instalación y el login que imprime (no los corras tú: piden cuenta).
@@ -27,6 +27,17 @@ que miden consola, red o rendimiento, los agentes usan el MCP `chrome-devtools`;
   ```
   Imprime solo la respuesta final. Para preguntas independientes, lanza varias a la vez en segundo plano.
 - **Trabajo en un repo**: el ciclo de abajo.
+
+## Skills del equipo: carga la que toque antes de repartir
+
+| Pedido | Skill |
+|---|---|
+| SEO, GEO, AEO, tráfico orgánico, indexación, aparecer en respuestas de IA, páginas públicas nuevas | `posicionamiento-web` |
+| Publicación para redes, reel, TikTok, Short, tutorial en video | `disenar-videos` (el reel es el formato por defecto) |
+| Imagen, carrusel, story | `disenar-posts` |
+| Noticias o guías para la web y las redes | `crear-noticias` |
+
+Estas skills deciden el **cómo**; esta decide **quién** lo hace. Si el repo tiene su propia skill del tema, manda la del repo.
 
 ## Al empezar en un repo
 
@@ -71,16 +82,22 @@ agente para lo complejo; lo rutinario va a los gratuitos para no gastar la cuota
    registro del agente crezca. Si no crece en 2 revisiones (`ORQ_VIGILAR_CICLOS=2`, 10 min) o aparece un bloqueo
    conocido (sin créditos o cuota), detienen el agente, imprimen `ALERTA: agente colgado (...)` y
    salen con código 124. No hagas polling tú: al ver la ALERTA, reintenta con otro modelo/agente según el escalado.
-3. **Validar** con el resumen (no abras el registro): reporte, commits y `diff --stat` dentro de lo permitido,
-   denegadas, **ALERTA** de push, cambios sin commit. Corre **tú** la verificación en el worktree. Documentos:
-   ORQUESTACION.md § 5.
+3. **Validar:** `lanzar.sh` y `reintentar.sh` terminan con `revisar.sh <ID>`, que comprueba solo: archivos dentro de lo permitido, secretos,
+   la verificación de la tarea y la **revisión cruzada** de otro agente con [guias/revision.md](guias/revision.md). Según su salida:
+   - **0, APROBADO:** mira el resumen (denegadas, **ALERTA** de push, reporte) y el diff de lo delicado, e integra.
+   - **1, CAMBIOS:** comprueba en el código cada `BLOQUEA` y pasa los ciertos a `reintentar.sh`.
+   - **3, PENDIENTE:** ningún agente pudo revisar: revisa tú el diff con la misma guía. Nunca se integra sin una de las dos revisiones.
+   Documentos: ORQUESTACION.md § 5. `ORQ_REVISION=no` lo apaga en tareas que no dejan código.
 4. **Si falla**, en segundo plano:
    ```bash
    bash $S/scripts/reintentar.sh <ID> "<error concreto>" [modelo|+|-] [agente]
    ```
    Escalado: mismo modelo (`-`) una vez → `+` (siguiente modelo de la escala) → `codex` (4.º argumento; sigue
    en el mismo worktree) → `codex` con `+` (`@xhigh`) → Claude. Si la tarea ya era de Codex: `-` → `+` → Claude.
-5. **Integrar:** `git merge --no-ff agente/<ID>` en la rama base, actualiza el tablero de ESTADO.md y
+   **Cuota en agy:** Gemini y Claude/GPT-OSS tienen cuotas separadas; si un `claude-*` da `quota reached`, reintenta en
+   agy con `gemini-4-argon-high` (y al revés) antes de descartar agy (ORQUESTACION.md § 2).
+5. **Antes de un PR o de subir a producción**, la rama completa: `bash $S/scripts/revisar.sh --rama [base]`.
+6. **Integrar:** `git merge --no-ff agente/<ID>` en la rama base, actualiza el tablero de ESTADO.md y
    `bash $S/scripts/limpiar.sh <ID>`.
 
 ## Esperas externas (CI, deploy, servidores)

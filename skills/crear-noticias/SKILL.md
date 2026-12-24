@@ -48,7 +48,7 @@ Si no existe, créalo desde `plantillas/config.md` y pide al usuario lo que falt
 | 2. Elegir | Claude | Descarta duplicados (registro), fuera de ventana y sin interés para el público. Prioriza lo que tiene búsquedas (lanzamientos, fechas, prohibiciones, precios, eventos). 3–5 por lote |
 | 3. Verificar | Agente distinto al del paso 1 | `plantillas/tarea-verificar.md`: abre la fuente oficial de cada dato y pega la frase que lo confirma. Claude revisa la tabla y corta lo no confirmado |
 | 4. Redactar | Agente | `plantillas/tarea-redactar.md`: crea la carpeta de cada noticia con `texto.md` (web), `facebook.md`, `instagram.md`, `tiktok.md`, `fuentes.md`, según `referencias/formatos.md` y `referencias/seo.md` |
-| 5. Portada | Claude o agente | Lo que diga `config.md`: con `disenar-posts` (Figma y componentes de la marca) o la plantilla del proyecto. Estándar: `portada.png` (web) + carrusel de 3–5 láminas en 1080×1350 (Instagram/Facebook) y en 1080×1920 (TikTok modo foto), mismo contenido. Mínimo, la portada. En la web, además, hasta 3 imágenes de las cartas/productos que menciona (catálogo propio o bases públicas **descargadas y alojadas por el sitio**, nunca enlazadas) |
+| 5. Portada | Claude o agente | Lo que diga `config.md`: con `disenar-posts` (Figma y componentes de la marca) o la plantilla del proyecto. Estándar: `portada.png` (web) + **reel 9:16** para las redes (`disenar-videos`), o carrusel si el contenido se guarda o se consulta (`referencias/formatos.md`). La estructura no repite las últimas 6 piezas (`disenar-posts/referencias/variedad.md`). Mínimo, la portada. En la web, además, hasta 3 imágenes de las cartas/productos que menciona (catálogo propio o bases públicas **descargadas y alojadas por el sitio**, nunca enlazadas) |
 | 6. Validar | Claude | Lista de abajo, mirando textos y portada. Muestra el lote al usuario y espera su OK |
 | 7. Publicar y registrar | Agente o Claude | **Primero la web** (simulación, luego publicar o programar) para tener la URL de la noticia; **después las redes** a la misma hora enlazando **esa URL** (con UTM), nunca solo la portada o el perfil. Anota cada noticia en el registro con URL, fecha y palabra clave |
 
@@ -62,6 +62,7 @@ mismo encontró.
 - [ ] Título con palabra clave y nombre propio, dentro del límite; primer párrafo con qué, cuándo y dónde.
 - [ ] Enlace a la fuente oficial y al menos un enlace interno del sitio; los enlaces a redes llevan UTM.
 - [ ] Cada canal tiene su formato y su largo (`referencias/formatos.md`); sin promesas falsas sobre el producto.
+- [ ] La pieza de redes no repite la estructura de las últimas 6 (`disenar-posts/scripts/variedad.py`).
 - [ ] Portada legible en un celular, con la marca, sin texto cortado y sin elementos prohibidos.
 - [ ] No está en el registro (o es una actualización declarada).
 
