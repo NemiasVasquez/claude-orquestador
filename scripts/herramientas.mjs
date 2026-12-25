@@ -1,16 +1,29 @@
 #!/usr/bin/env node
-// Herramientas web externas con versión fija, sin cuenta ni clave. Guía: guias/herramientas-web.md
+// Herramientas externas con versión fija que se despliegan cuando la tarea las pide. Guía: guias/herramientas.md
 //   herramientas.mjs                                    qué se puede usar en este equipo
 //   herramientas.mjs leer <url> <salida.md|.txt|.html> [selector css]      página a texto (Scrapling)
 //   herramientas.mjs vigilar <url> [selector css] [--horas=24]             avisa si cambia (changedetection.io)
 //   herramientas.mjs vigilar                            lista lo vigilado y qué cambió
-//   herramientas.mjs maquetar <carpeta-nueva>           plantilla para rehacer una web en Next.js
+//   herramientas.mjs ocr <imagen|pdf> <salida.txt> [idioma=es]             texto de un escaneo (PaddleOCR)
+//   herramientas.mjs desplegar <nombre> <carpeta-nueva>  descarga una del catálogo y dice cómo arrancarla
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const SCRAPLING = "scrapling[shell]==0.5.4";
 const VIGILANTE = "dgtlmoon/changedetection.io:0.71.5";
-const PLANTILLA = ["https://github.com/JCodesMore/ai-website-cloner-template.git", "v0.6.2"];
+const OCR = ["paddleocr==3.8.0", "paddlepaddle==3.3.1"];
+const CATALOGO = {
+  maquetar: { repo: "JCodesMore/ai-website-cloner-template", v: "v0.6.2", para: "rehacer una web en Next.js", pide: "Node 24",
+    pasos: ["npm ci   (tarda unos minutos: en segundo plano)", "sigue .agents/skills/clone-website/SKILL.md con la URL"] },
+  presentacion: { repo: "hugohe3/ppt-master", v: "v8.1.0", para: "PowerPoint con diseño, animación y narración", pide: "uv",
+    pasos: ["uv venv --python 3.12 .venv", "uv pip install --python .venv -r requirements.txt", "sigue skills/ppt-master/SKILL.md con el Python de .venv"] },
+  "open-seo": { repo: "every-app/open-seo", v: "v0.1.38", para: "volumen de búsqueda, posiciones, enlaces y presencia en IA", pide: "Docker con 4 GB libres y clave de pago (DataForSEO o treg)",
+    pasos: ["copia deploy/standalone/.env.example a deploy/standalone/.env y pon STORAGE_SECRET_KEY (openssl rand -hex 32)", "el usuario escribe su clave en ese .env", "docker compose -f deploy/standalone/compose.yaml up -d", "http://localhost:3001 (el usuario crea su cuenta); MCP en /mcp"] },
+  crm: { repo: "trycompai/crm", v: "v1.16.0", para: "CRM con agente", pide: "Docker, Bun y un cliente OAuth de Google o Microsoft",
+    pasos: ["copia .env.example a .env y pon BETTER_AUTH_SECRET (openssl rand -base64 32), ALLOWED_SIGN_IN y el OAuth del usuario", "si el puerto 5432 está ocupado, cámbialo en docker-compose.yml y en DATABASE_URL", "bun install", "docker compose up -d", "bun run db:deploy", "bun run dev   (http://localhost:3000)"] },
+};
 const CAJA = "orq-vigilante", PANEL = "http://127.0.0.1:5000";
 
 const fin = (m) => { console.error(m); process.exit(1); };
@@ -70,21 +83,40 @@ async function vigilar(args) {
   }
 }
 
-function maquetar(carpeta) {
-  exigir(carpeta && !existsSync(carpeta), "Uso: maquetar <carpeta-nueva> (no debe existir)");
-  const r = correr("git", ["-c", "advice.detachedHead=false", "clone", "-q", "--depth", "1", "--branch", PLANTILLA[1], PLANTILLA[0], carpeta]);
+function ocr(origen, salida, idioma = "es") {
+  exigir(origen && existsSync(origen) && salida?.endsWith(".txt"), "Uso: ocr <imagen|pdf> <salida.txt> [idioma=es]");
+  exigir(hay("uvx"), "Falta uv: https://docs.astral.sh/uv/getting-started/installation/");
+  const tmp = mkdtempSync(join(tmpdir(), "orq-ocr-"));
+  try {
+    // enable_mkldnn: con paddlepaddle 3.3.1 en Windows, la aceleración de Intel revienta (NotImplementedError).
+    const r = correr("uvx", ["--python", "3.12", "--from", OCR[0], "--with", OCR[1], "paddleocr", "ocr", "-i", origen, "--lang", idioma, "--save_path", tmp,
+      "--enable_mkldnn", "False", "--use_doc_orientation_classify", "False", "--use_doc_unwarping", "False", "--use_textline_orientation", "False"]);
+    const hojas = readdirSync(tmp).filter((f) => f.endsWith(".json")).sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+    if (r.status !== 0 || !hojas.length) throw new Error(`No se pudo leer ${origen}: ${(r.stderr || r.error?.message || "").trim().split("\n").at(-1)}`);
+    const texto = hojas.map((h) => JSON.parse(readFileSync(join(tmp, h), "utf8")).rec_texts.join("\n"));
+    writeFileSync(salida, texto.join("\n\n"));
+    console.log(`${salida}: ${hojas.length} página(s), ${texto.join("\n").split(/\s+/).filter(Boolean).length} palabras. Compara cifras y nombres con el original.`);
+  } catch (e) { console.error(e.message); process.exitCode = 1;
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+}
+
+function desplegar(nombre, carpeta) {
+  const h = Object.hasOwn(CATALOGO, nombre ?? "") && CATALOGO[nombre];
+  exigir(h && carpeta && !existsSync(carpeta), `Uso: desplegar <${Object.keys(CATALOGO).join(" | ")}> <carpeta-nueva>`);
+  const r = correr("git", ["-c", "advice.detachedHead=false", "clone", "-q", "--depth", "1", "--branch", h.v, `https://github.com/${h.repo}.git`, carpeta]);
   exigir(r.status === 0, r.stderr);
   correr("git", ["-C", carpeta, "remote", "remove", "origin"]);
-  console.log(`Lista en ${carpeta}. Sigue: npm ci (tarda unos minutos, en segundo plano) y la skill ${carpeta}/.agents/skills/clone-website/SKILL.md`);
+  console.log(`${h.repo} ${h.v} en ${carpeta}. Pide: ${h.pide}. Desde esa carpeta:\n${h.pasos.map((p, i) => `  ${i + 1}. ${p}`).join("\n")}`);
 }
 
 const [orden, ...args] = process.argv.slice(2);
 if (!orden) {
   console.log(`leer      ${hay("uvx") ? "listo" : "falta uv"}`);
   console.log(`vigilar   ${hay("docker", ["info"]) ? "listo" : "abre o instala Docker"}`);
-  console.log(`maquetar  ${Number(process.versions.node.split(".")[0]) >= 24 ? "listo" : "pide Node 24 o superior"}`);
-  console.log(`open-seo  ${existsSync(`${process.env.HOME || process.env.USERPROFILE}/.claude.json`) && /openseo\.so\/mcp/.test(readFileSync(`${process.env.HOME || process.env.USERPROFILE}/.claude.json`, "utf8")) ? "conectado" : "sin conectar (opcional, de pago: guias/herramientas-web.md)"}`);
+  console.log(`ocr       ${hay("uvx") ? "listo (la primera vez descarga el motor)" : "falta uv"}`);
+  for (const [n, h] of Object.entries(CATALOGO)) console.log(`desplegar ${n} — ${h.para}. Pide: ${h.pide}`);
 } else if (orden === "leer") leer(...args);
 else if (orden === "vigilar") await vigilar(args);
-else if (orden === "maquetar") maquetar(args[0]);
-else fin(`No existe "${orden}": leer, vigilar o maquetar`);
+else if (orden === "ocr") ocr(...args);
+else if (orden === "desplegar") desplegar(...args);
+else fin(`No existe "${orden}": leer, vigilar, ocr o desplegar`);
