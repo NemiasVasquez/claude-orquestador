@@ -92,10 +92,11 @@ function ocr(origen, salida, idioma = "es") {
     const r = correr("uvx", ["--python", "3.12", "--from", OCR[0], "--with", OCR[1], "paddleocr", "ocr", "-i", origen, "--lang", idioma, "--save_path", tmp,
       "--enable_mkldnn", "False", "--use_doc_orientation_classify", "False", "--use_doc_unwarping", "False", "--use_textline_orientation", "False"]);
     const hojas = readdirSync(tmp).filter((f) => f.endsWith(".json")).sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
-    if (r.status !== 0 || !hojas.length) fin(`No se pudo leer ${origen}: ${(r.stderr || r.error?.message || "").trim().split("\n").at(-1)}`);
+    if (r.status !== 0 || !hojas.length) throw new Error(`No se pudo leer ${origen}: ${(r.stderr || r.error?.message || "").trim().split("\n").at(-1)}`);
     const texto = hojas.map((h) => JSON.parse(readFileSync(join(tmp, h), "utf8")).rec_texts.join("\n"));
     writeFileSync(salida, texto.join("\n\n"));
     console.log(`${salida}: ${hojas.length} página(s), ${texto.join("\n").split(/\s+/).filter(Boolean).length} palabras. Compara cifras y nombres con el original.`);
+  } catch (e) { console.error(e.message); process.exitCode = 1;
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 }
 

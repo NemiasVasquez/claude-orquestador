@@ -37,6 +37,8 @@ que miden consola, red o rendimiento, los agentes usan el MCP `chrome-devtools`;
 | Imagen, carrusel, story | `disenar-posts` |
 | Noticias o guías para la web y las redes | `crear-noticias` |
 
+Estas skills deciden el **cómo**; esta decide **quién** lo hace. Si el repo tiene su propia skill del tema, manda la del repo.
+
 ## Herramientas externas: despliégalas tú cuando la tarea las pida
 
 Son repositorios abiertos ya revisados. No esperes a que el usuario los nombre: si la necesidad está en la tabla, despliega la
@@ -51,8 +53,6 @@ herramienta, úsala y dile cuál usaste. Antes, lee [guias/herramientas.md](guia
 | Presentación con diseño, animación o narración | `desplegar presentacion <carpeta>` |
 | Volumen de palabras clave, posiciones, enlaces | `desplegar open-seo <carpeta>` (de pago: pregunta antes) |
 | Un CRM propio | `desplegar crm <carpeta>` |
-
-Estas skills deciden el **cómo**; esta decide **quién** lo hace. Si el repo tiene su propia skill del tema, manda la del repo.
 
 ## Al empezar en un repo
 
