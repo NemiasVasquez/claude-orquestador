@@ -42,6 +42,10 @@ dice `INCOMPLETO`, el resultado no es completo. Son alarmas para ir a mirar la p
 | Base de datos del proyecto | Conversiones por primer origen. Manda sobre la analítica, que solo ve a quien acepta cookies |
 | PageSpeed / CrUX | LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1, en el percentil 75 de usuarios reales |
 
+**Competidores y seguimiento** (orquestador, `scripts/herramientas.mjs`; límites en `guias/herramientas-web.md`): `leer <url> <salida.md>` para
+comparar qué responde la página que hoy gana la búsqueda, y `vigilar <url> [css]` para enterarte cuando cambie. Si hay MCP `openseo`,
+úsalo para volumen, posiciones y enlaces; gasta saldo del usuario.
+
 Con sesiones del usuario en el navegador: solo leer. No cambies ajustes, no pagues ni publiques sin que lo pida.
 
 **Muestra chica:** con menos de ~200 visitas por página u origen, escribe el número y no concluyas.

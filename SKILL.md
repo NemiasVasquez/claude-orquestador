@@ -37,6 +37,8 @@ que miden consola, red o rendimiento, los agentes usan el MCP `chrome-devtools`;
 | Imagen, carrusel, story | `disenar-posts` |
 | Noticias o guías para la web y las redes | `crear-noticias` |
 
+Para leer una página, vigilar si cambia, rehacer una web o buscar datos de SEO: [guias/herramientas-web.md](guias/herramientas-web.md).
+
 Estas skills deciden el **cómo**; esta decide **quién** lo hace. Si el repo tiene su propia skill del tema, manda la del repo.
 
 ## Al empezar en un repo
