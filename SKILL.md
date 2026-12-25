@@ -1,6 +1,6 @@
 ---
 name: orquestar-agentes
-description: 'Claude orquesta y delega en agentes de CLI (Antigravity/agy, OpenCode, Gemini CLI, Qwen Code, Codex) para ahorrar tokens de Claude. Usar en CUALQUIER proyecto o consulta con trabajo delegable, de código o no: implementar, probar en navegador, crear o revisar documentos (PDF, Word, Excel, PowerPoint), investigar, resumir, revisar código. Divide en tareas, elige agente y modelo (y los cambia o escala si falla), lanza en paralelo en worktrees, valida con un resumen corto e integra. También al retomar con "Lee docs/agentes/ESTADO.md y continúa".'
+description: 'Claude orquesta y delega en agentes de CLI (Antigravity/agy, OpenCode, Gemini CLI, Qwen Code, Codex) para ahorrar tokens de Claude. Usar en CUALQUIER proyecto o consulta con trabajo delegable, de código o no: implementar, probar en navegador, crear o revisar documentos (PDF, Word, Excel, PowerPoint), investigar, resumir, revisar código. También despliega herramientas abiertas cuando hacen falta (leer o vigilar webs, OCR, clonar maquetación, presentaciones, datos SEO, CRM). Divide en tareas, elige agente y modelo (y los cambia o escala si falla), lanza en paralelo en worktrees, valida con un resumen corto e integra. También al retomar con "Lee docs/agentes/ESTADO.md y continúa".'
 ---
 
 # Orquestar agentes
@@ -37,7 +37,20 @@ que miden consola, red o rendimiento, los agentes usan el MCP `chrome-devtools`;
 | Imagen, carrusel, story | `disenar-posts` |
 | Noticias o guías para la web y las redes | `crear-noticias` |
 
-Para leer una página, vigilar si cambia, rehacer una web o buscar datos de SEO: [guias/herramientas-web.md](guias/herramientas-web.md).
+## Herramientas externas: despliégalas tú cuando la tarea las pida
+
+Son repositorios abiertos ya revisados. No esperes a que el usuario los nombre: si la necesidad está en la tabla, despliega la
+herramienta, úsala y dile cuál usaste. Antes, lee [guias/herramientas.md](guias/herramientas.md) (límites, permisos y qué hacer si ninguna sirve).
+
+| Necesidad | `node $S/scripts/herramientas.mjs …` |
+|---|---|
+| Leer una página pública o comparar a un competidor | `leer <url> <salida.md>` |
+| Saber cuándo cambia una página, un precio o una fuente | `vigilar <url> [css]` |
+| Texto de un escaneo o una foto | `ocr <imagen\|pdf> <salida.txt>` |
+| Rehacer, migrar o estudiar la maquetación de una web | `desplegar maquetar <carpeta>` |
+| Presentación con diseño, animación o narración | `desplegar presentacion <carpeta>` |
+| Volumen de palabras clave, posiciones, enlaces | `desplegar open-seo <carpeta>` (de pago: pregunta antes) |
+| Un CRM propio | `desplegar crm <carpeta>` |
 
 Estas skills deciden el **cómo**; esta decide **quién** lo hace. Si el repo tiene su propia skill del tema, manda la del repo.
 

@@ -76,7 +76,7 @@ Para crear otra: `bash scripts/nueva-skill.sh <nombre> "<cuándo usarla>"` y lue
 | `scripts/` | `agentes`, `lanzar`, `resumen`, `reintentar`, `limpiar`, `consultar` y la configuración |
 | `plantillas/` | `AGENTS.md`, `ESTADO.md` y tarea para cada repo |
 | `guias/documentos.md` | Guía de PDF/Word/Excel/PowerPoint para los agentes |
-| `guias/herramientas-web.md` | Leer páginas, vigilar cambios, rehacer una web y datos de SEO (`scripts/herramientas.mjs`) |
+| `guias/herramientas.md` | Herramientas abiertas que se despliegan cuando la tarea las pide (`scripts/herramientas.mjs`) |
 
 ## Contribuir
 

@@ -14,6 +14,7 @@ Todo con Python (`python`, o `python3` en macOS/Linux) y librerías libres ya in
 - **Rápido, a Markdown:** `python -m markitdown archivo.pdf` (también .docx, .xlsx, .pptx, .html, .csv). Con MCP:
   herramienta `markitdown` → `convert_to_markdown` con `file:///C:/ruta/absoluta`.
 - PDF con tablas o coordenadas: `pdfplumber` (`page.extract_text()`, `page.extract_tables()`).
+- Escaneado o foto (sale vacío con lo anterior): `node ~/.claude/skills/orquestar-agentes/scripts/herramientas.mjs ocr <archivo> <salida.txt>`.
 - PDF a texto simple: `pdftotext -layout archivo.pdf -`.
 
 ## Crear o editar
