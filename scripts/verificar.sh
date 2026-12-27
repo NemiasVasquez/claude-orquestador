@@ -14,7 +14,16 @@ adaptadores_ok() {
       for v in INSTALAR LOGIN FUERTE; do [ -n "${!v}" ] || { echo "$f: falta $v"; exit 1; }; done
       for fn in agente_lanzar agente_reintentar agente_modelos; do declare -F "$fn" >/dev/null || { echo "$f: falta $fn"; exit 1; }; done ) || return 1
   done; }
+vigilante_ok() {  # un aviso real corta al agente; un texto que solo lo cita, no
+  local t; t=$(mktemp); eval "$(sed -n '/^bloqueo_conocido()/,/^}/p' scripts/comun.sh)"
+  echo '{"type":"tool_use","part":{"output":"si da quota reached, reintenta"}}' > "$t"
+  [ -z "$(bloqueo_conocido "$t")" ] || { echo "corta por una cita"; rm -f "$t"; return 1; }
+  echo '{"type":"error","error":{"message":"Quota exceeded"}}' >> "$t"
+  [ -n "$(bloqueo_conocido "$t")" ] || { echo "no ve el aviso real"; rm -f "$t"; return 1; }
+  rm -f "$t"
+}
 paso "Sintaxis bash" bash_ok
+paso "Vigilante de cuota" vigilante_ok
 paso "Sintaxis Node" node_ok
 PY=$(command -v python3 || command -v python); if [ -n "$PY" ] && "$PY" -c '' 2>/dev/null; then paso "Sintaxis Python" python_ok; else echo "omitido Sintaxis Python (no hay python)"; fi
 paso "Adaptadores de agentes" adaptadores_ok
