@@ -79,13 +79,19 @@ detener_agente() {  # <pid de bash> [ID]: en Windows el árbol de bash no incluy
   wp=$(cat "/proc/$1/winpid" 2>/dev/null) && taskkill //F //T //PID "$wp" >/dev/null 2>&1
   pkill -P "$1" 2>/dev/null; kill "$1" 2>/dev/null
 }
+# Ignora lo que el agente lee o escribe (herramientas y respuesta): puede citar "quota reached" sin tener el problema.
+bloqueo_conocido() {  # <registro> [desde byte] → el aviso encontrado, o nada
+  tail -c +"${2:-1}" "$1" 2>/dev/null \
+    | grep -vE '"(type|step_type)": ?"(tool[a-z_]*|text|reasoning|user_input|agent_response|agent_message|command_execution|mcp_tool_call)"' \
+    | grep -oiE "out of credits|quota exceeded|quota reached|RESOURCE_EXHAUSTED|insufficient_quota|usage limit" | head -1
+}
 vigilar_agente() {  # <pid> <registro> [bytes previos: solo se revisa lo que escribe este intento]
   local pid=$1 log=$2 desde=$(( ${3:-0} + 1 )) seg=${ORQ_VIGILAR_SEG:-300} ciclos=${ORQ_VIGILAR_CICLOS:-2}
   local previo=-1 quietos=0 t=0 tam motivo=""
   while kill -0 "$pid" 2>/dev/null; do
     sleep 15; t=$((t + 15))
-    if tail -c +"$desde" "$log" 2>/dev/null | grep -qiE "out of credits|quota exceeded|quota reached|RESOURCE_EXHAUSTED|insufficient_quota|usage limit"; then
-      motivo="bloqueo conocido: $(tail -c +"$desde" "$log" | grep -oiE "out of credits|quota exceeded|quota reached|RESOURCE_EXHAUSTED|insufficient_quota|usage limit" | head -1)"
+    if [ -n "$(bloqueo_conocido "$log" "$desde")" ]; then
+      motivo="bloqueo conocido: $(bloqueo_conocido "$log" "$desde")"
     elif [ $t -ge "$seg" ]; then
       t=0; tam=$(wc -c < "$log" 2>/dev/null || echo 0)
       if [ "$tam" -eq "$previo" ]; then quietos=$((quietos + 1)); else quietos=0; fi
