@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { createRequire } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { pista as pistaEfectos } from "./efectos.mjs";
 
 const W = 1080, FPS = 30, CRUCE = 0.3, PAGINAS = 4;
 const aqui = dirname(fileURLToPath(import.meta.url));
@@ -63,11 +64,12 @@ const escenas = g.escenas.map((e) => {
   }
   const dur = Math.max(e.dur ?? 0, voz ? 0.15 + voz.palabras.at(-1)[2] + 0.25 : 0);
   if (!dur) throw new Error(`La escena "${e.id}" necesita dur o voz`);
-  const s = { id: e.id, html: e.html, fondo: e.fondo ?? "#000", transicion: e.transicion ?? "corte", voz, ini: t, dur: Math.round(dur * FPS) / FPS };
+  const s = { id: e.id, html: e.html, fondo: e.fondo ?? "#000", transicion: e.transicion ?? "corte", voz, efectos: e.efectos ?? [], ini: t, dur: Math.round(dur * FPS) / FPS };
   t = Math.round((t + s.dur) * FPS) / FPS;
   return s;
 });
 const total = t;
+const sonidos = pistaEfectos(escenas.flatMap((e) => e.efectos.map((x) => ({ ...x, t: e.ini + (x.t ?? 0) }))), total);
 
 /** Primera palabra que se dice dos veces en la misma escena («de estas… una de estas»), sin contar el plural. */
 function repetida(frase) {
@@ -428,11 +430,14 @@ async function codificar() {
   ff.stdin.end();
   await cerrado;
 
-  const voces = escenas.filter((e) => e.voz);
-  const entradas = ["-i", mudo, ...voces.flatMap((e) => ["-i", e.voz.mp3]), ...(musica ? ["-stream_loop", "-1", "-i", musica] : [])];
+  const conSonido = join(salida, "efectos.wav");
+  if (sonidos) writeFileSync(conSonido, sonidos);
+  // Los efectos entran como una voz más, a menor volumen; la música se agacha con ambos.
+  const voces = [...escenas.filter((e) => e.voz).map((e) => ({ archivo: e.voz.mp3, ms: Math.round((e.ini + 0.15) * 1000), vol: 1 })), ...(sonidos ? [{ archivo: conSonido, ms: 0, vol: 0.45 }] : [])];
+  const entradas = ["-i", mudo, ...voces.flatMap((e) => ["-i", e.archivo]), ...(musica ? ["-stream_loop", "-1", "-i", musica] : [])];
   const formato = "aresample=48000,aformat=channel_layouts=stereo";
   const cierre = `loudnorm=I=-14:TP=-1.5,aresample=48000,apad,atrim=0:${total}[a]`;
-  const vocesMezcla = voces.map((e, i) => `[${i + 1}:a]${formato},adelay=${Math.round((e.ini + 0.15) * 1000)}:all=1[v${i}]`).join(";")
+  const vocesMezcla = voces.map((e, i) => `[${i + 1}:a]${formato},volume=${e.vol},adelay=${e.ms}:all=1[v${i}]`).join(";")
     + `;${voces.map((_, i) => `[v${i}]`).join("")}amix=inputs=${voces.length}:normalize=0,apad,atrim=0:${total}[voz]`;
   const pista = `[${voces.length + 1}:a]${formato},atrim=0:${total},afade=t=in:d=0.2,afade=t=out:st=${Math.max(0, total - 1)}:d=1`;
   const filtro = voces.length && musica
@@ -440,6 +445,7 @@ async function codificar() {
     : voces.length ? `${vocesMezcla};[voz]${cierre}` : musica ? `${pista},${cierre}` : `anullsrc=r=48000:cl=stereo,atrim=0:${total}[a]`;
   correr("ffmpeg", ["-v", "error", "-y", ...entradas, "-filter_complex", filtro, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-t", String(total), "-movflags", "+faststart", final]);
   rmSync(mudo);
+  rmSync(conSonido, { force: true });
 
   const datos = JSON.parse(correr("ffprobe", ["-v", "error", "-show_entries", "stream=codec_name,width,height,r_frame_rate:format=duration", "-of", "json", final]));
   const [v, a] = datos.streams;
