@@ -23,6 +23,10 @@ Escenas que elige el guionista: `sola`, `duelo`, `trio`, `abanico`, `numero`, `c
 `lista` (opciones que se tachan), `chat` y `lupa`. Cada una trae sus sonidos; las cifras salen siempre de los datos. Si tu tarjeta no mide
 640 × 881 px, dilo en `medidas` de `marca.mjs`.
 
+**Cada video aprende de los anteriores:** el turno une los resultados de Facebook e Instagram con el tema y las escenas de cada pieza, y el
+guionista debe decir qué aprendió. Para leer vistas y retención, el token de Meta necesita `instagram_manage_insights` y `read_insights`;
+sin ellos solo hay vistas de Facebook, likes y comentarios. TikTok no se lee todavía: su app necesita el permiso `video.list`.
+
 `repo` es relativo a `equipo.json`; `datos`, `secretos`, `montar`, `portadas` y `marca.archivo`, a la raíz del repo. `montar` son las
 carpetas que el motor puede leer: no incluyas las que tengan claves. En `secretos` va el comando que carga las variables (un guion propio,
 `["infisical", "run", "--"]`…); si ya están en el entorno, `["env"]`.

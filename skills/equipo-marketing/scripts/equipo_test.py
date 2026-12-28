@@ -71,7 +71,37 @@ class Pruebas(unittest.TestCase):
         def cae(*_a, **_k):
             raise socket.timeout("demora")
         equipo.pedir = cae
-        self.assertEqual(self.e.metricas({"IG_USER_ID_MIPROYECTO": "1", "META_PAGE_ID_MIPROYECTO": "2"}), {"seguidores_instagram": None, "instagram": [], "facebook": []})
+        self.assertEqual(self.e.metricas({"IG_USER_ID_MIPROYECTO": "1", "META_PAGE_ID_MIPROYECTO": "2"}), {"seguidores_instagram": None, "publicados": [], "estadisticas_de_instagram": False})
+
+    def test_metricas_unidas_a_cada_pieza(self):
+        permitido, insights = True, []
+
+        def red(url, datos=None, cabeceras=None, plazo=60):
+            if url.endswith("/p1") or url.endswith("/p2"):
+                n = url[-1]
+                return {"medios": [{"archivo": f"x/{n}.mp4"}], "destinos": [{"canal": "facebook", "texto": "Hola", "id_externo": "f" + n}, {"canal": "instagram", "texto": "Hola", "id_externo": "i" + n}]}
+            if "v1/publicaciones" in url:
+                ok = [{"canal": "facebook", "estado": "publicado"}, {"canal": "instagram", "estado": "publicado"}]
+                return [{"id": "p1", "programadaPara": "2026-12-26T23:00:00Z", "destinos": ok}, {"id": "p2", "programadaPara": "2026-12-25T23:00:00Z", "destinos": ok},
+                        {"id": "p3", "programadaPara": "2026-12-30T23:00:00Z", "destinos": [{"canal": "facebook", "estado": "pendiente"}]}]
+            if "/insights" in url:
+                insights.append(url)
+                if not permitido:
+                    raise OSError("sin permiso")
+                return {"data": [{"name": "views", "values": [{"value": 90}]}, {"name": "ig_reels_avg_watch_time", "values": [{"value": 6000}]}]}
+            if "/media" in url:
+                return {"data": [{"id": "i1", "media_product_type": "REELS", "like_count": 3}, {"id": "i2", "media_product_type": "REELS", "like_count": 1}]}
+            return {"data": [{"id": "f1", "views": 7, "length": 12.0}]} if "/videos" in url else {"followers_count": 22}
+        equipo.pedir = red
+        env = {"IG_USER_ID_MIPROYECTO": "1", "META_PAGE_ID_MIPROYECTO": "2"}
+        r = self.e.metricas(env)
+        self.assertEqual(len(r["publicados"]), 2)
+        self.assertEqual({k: r["publicados"][0][k] for k in ("vistas_facebook", "vistas_instagram", "segundos_vistos", "retencion_pct", "likes_instagram")},
+                         {"vistas_facebook": 7, "vistas_instagram": 90, "segundos_vistos": 6.0, "retencion_pct": 50, "likes_instagram": 3})
+        self.assertNotIn("retencion_pct", r["publicados"][1])
+        permitido, insights = False, []
+        r = self.e.metricas(env)
+        self.assertEqual((len(r["publicados"]), r["estadisticas_de_instagram"], len(insights)), (2, False, 1))
 
     def test_identificador(self):
         for malo in ("../x", "r2026", "r20261228;ls", "r20990101", "r20261228\n"):

@@ -50,25 +50,58 @@ class Equipo:
         return d
 
     def metricas(self, env):
-        """Lo que el permiso del token deje leer: sin instagram_manage_insights no hay vistas de Instagram."""
+        """Resultados de cada pieza publicada, unidos con su tema y sus escenas. Usa lo que el permiso del token deje leer: sin
+        instagram_manage_insights no hay vistas ni retención de Instagram."""
         cta = re.sub(r"\W", "_", self.cuenta).upper()
 
-        def grafo(ruta, **q):
+        def leer(url, **cab):
             try:
-                return pedir(f"https://graph.facebook.com/v26.0/{ruta}?{urllib.parse.urlencode({**q, 'access_token': env.get('META_PAGE_TOKEN_' + cta, '')})}", plazo=20)
-            except (OSError, ValueError):  # red caída, demora o respuesta rara: sin esa métrica, pero el turno sigue
+                return pedir(url, cabeceras=cab, plazo=20)
+            except (OSError, ValueError):  # red caída, demora, falta un permiso o respuesta rara: sin esa métrica, pero el turno sigue
                 return {}
 
-        ig, pagina, filas = env.get("IG_USER_ID_" + cta), env.get("META_PAGE_ID_" + cta), []
-        for m in grafo(f"{ig}/media", fields="id,caption,media_product_type,timestamp,like_count,comments_count", limit=12).get("data", []) if ig else []:
-            fila = {"texto": (m.get("caption") or "")[:70], "tipo": m.get("media_product_type"), "fecha": m.get("timestamp", "")[:10],
-                    "likes": m.get("like_count"), "comentarios": m.get("comments_count")}
-            for i in grafo(f"{m['id']}/insights", metric="views,reach,shares,saved").get("data", []):
-                fila[i["name"]] = i["values"][0]["value"]
-            filas.append(fila)
-        videos = grafo(f"{pagina}/videos", fields="views,created_time", limit=8).get("data", []) if pagina else []
-        return {"seguidores_instagram": grafo(ig, fields="followers_count").get("followers_count") if ig else None, "instagram": filas,
-                "facebook": [{"fecha": v["created_time"][:10], "vistas": v.get("views")} for v in videos]}
+        def grafo(ruta, **q):
+            return leer(f"https://graph.facebook.com/v26.0/{ruta}?{urllib.parse.urlencode({**q, 'access_token': env.get('META_PAGE_TOKEN_' + cta, '')})}")
+
+        ig, pagina = env.get("IG_USER_ID_" + cta), env.get("META_PAGE_ID_" + cta)
+        en_ig = {m["id"]: m for m in grafo(f"{ig}/media", fields="id,caption,media_product_type,timestamp,like_count,comments_count", limit=25).get("data", [])} if ig else {}
+        en_fb = {v["id"]: v for v in grafo(f"{pagina}/videos", fields="id,views,length", limit=25).get("data", [])} if pagina else {}
+        permiso, filas = bool(en_ig), []
+        lista = leer(f"{self.url}?cuenta={urllib.parse.quote(self.cuenta)}&limite=30", Authorization=f"Bearer {env.get('PUBLICADOR_TOKEN', '')}") or []
+        for p in lista:
+            ids = [d for d in p.get("destinos", []) if d["canal"] in ("facebook", "instagram") and d["estado"] == "publicado"]
+            if not ids or len(filas) >= 12:
+                continue
+            detalle = leer(f"{self.url}/{p['id']}", Authorization=f"Bearer {env.get('PUBLICADOR_TOKEN', '')}")
+            externo = {d["canal"]: d.get("id_externo") for d in detalle.get("destinos", [])}
+            archivo = next((m.get("archivo") or "" for m in detalle.get("medios", [])), "")
+            texto = next((d.get("texto") or "" for d in detalle.get("destinos", []) if d["canal"] in ("instagram", "facebook")), "")
+            v, m = en_fb.get(externo.get("facebook"), {}), en_ig.get(externo.get("instagram"), {})
+            fila = {"fecha": (p.get("programadaPara") or p.get("creadaEn") or "")[:10], "texto": texto[:140], **self.guion(archivo),
+                    "duracion_s": v.get("length"), "vistas_facebook": v.get("views"), "likes_instagram": m.get("like_count"), "comentarios_instagram": m.get("comments_count")}
+            if m and permiso:
+                reel = m.get("media_product_type") == "REELS"
+                datos = grafo(f"{m['id']}/insights", metric="views,reach,shares,saved" + (",ig_reels_avg_watch_time" if reel else "")).get("data", [])
+                permiso = bool(datos)  # si el permiso falta para una, falta para todas: no insiste
+                for x in datos:
+                    fila[{"views": "vistas_instagram", "reach": "alcance_instagram", "shares": "compartidos_instagram", "saved": "guardados_instagram"}.get(x["name"], x["name"])] = x["values"][0]["value"]
+                if "ig_reels_avg_watch_time" in fila:
+                    fila["segundos_vistos"] = round(fila.pop("ig_reels_avg_watch_time") / 1000, 1)
+                    if fila["duracion_s"]:
+                        fila["retencion_pct"] = round(100 * fila["segundos_vistos"] / fila["duracion_s"])
+            filas.append({k: x for k, x in fila.items() if x is not None})
+        return {"seguidores_instagram": grafo(ig, fields="followers_count").get("followers_count") if ig else None, "publicados": filas,
+                "estadisticas_de_instagram": permiso}
+
+    def guion(self, archivo):
+        """Tema y escenas de un reel del equipo, si el archivo es suyo."""
+        m = re.search(r"/(r\d{8})/", archivo)
+        f = Path.home() / "equipo-marketing/proyectos" / self.cfg["proyecto"] / m[1] / "propuesta.json" if m else None
+        try:
+            p = json.loads(f.read_text(encoding="utf-8"))
+            return {"tema": p.get("tema"), "escenas": [e.get("plantilla") for e in p.get("escenas", [])], "titular": " ".join(p["escenas"][0].get("titular", []))}
+        except (AttributeError, OSError, ValueError, LookupError, TypeError):
+            return {}
 
     def estado(self):
         pendientes = [d.name for d in sorted(self.turno.glob("r*"))
