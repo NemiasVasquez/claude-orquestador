@@ -311,8 +311,17 @@ function enPagina({ escenas, zona, clips, CRUCE, W, H, FPS }) {
     const s = tira.getBoundingClientRect();
     if (s.width) for (const el of secciones[i].querySelectorAll("img, video, canvas, svg")) {
       let o = 1;
-      for (let e = el; e !== document.body; e = e.parentElement) o *= Number(getComputedStyle(e).opacity);
-      const r = el.getBoundingClientRect(), alto = Math.min(s.bottom, r.bottom) - Math.max(s.top, r.top);
+      const { left, right, top, bottom } = el.getBoundingClientRect(), r = { left, right, top, bottom };
+      for (let e = el; e !== document.body; e = e.parentElement) {
+        const c = getComputedStyle(e);
+        o *= Number(c.opacity);
+        // Solo cuenta lo que se ve: una lupa recorta la imagen que lleva dentro.
+        if (e !== el && c.overflow === "hidden") {
+          const m = e.getBoundingClientRect();
+          Object.assign(r, { left: Math.max(r.left, m.left), right: Math.min(r.right, m.right), top: Math.max(r.top, m.top), bottom: Math.min(r.bottom, m.bottom) });
+        }
+      }
+      const alto = Math.min(s.bottom, r.bottom) - Math.max(s.top, r.top);
       if (o > 0.3 && !el.closest("[data-fondo]") && alto > 1 && Math.min(s.right, r.right) - Math.max(s.left, r.left) > 1) {
         fallos.push({ escena: escenas[i].id, t, nombre: tira.textContent.trim(), que: `subtítulo encima de ${el.tagName.toLowerCase()} (mueve la imagen, cambia subsY o, si es una foto de fondo entera, márcala con data-fondo)`, px: Math.round(alto) });
         break;
