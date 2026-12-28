@@ -82,6 +82,21 @@ LINEA="- Para cualquier tarea o consulta que se pueda delegar, usa la skill orqu
 if grep -qs "orquestar-agentes" "$MD"; then echo "Ya está en $MD"
 else mkdir -p "$(dirname "$MD")" && printf '\n%s\n' "$LINEA" >> "$MD" && echo "Agregado a $MD"; fi
 
+paso "Actualización automática (hook SessionStart de Claude Code)"
+node - "$HOME/.claude/settings.json" <<'EOF'
+const fs = require("fs"), p = process.argv[2];
+const j = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8").replace(/^\uFEFF/, "") || "{}") : {};
+const cmd = "bash ~/.claude/skills/orquestar-agentes/scripts/actualizar.sh";
+const lista = ((j.hooks = j.hooks || {}).SessionStart = j.hooks.SessionStart || []);
+if (JSON.stringify(lista).includes("orquestar-agentes/scripts/actualizar.sh")) console.log("Ya está en " + p);
+else {
+  if (fs.existsSync(p) && !fs.existsSync(p + ".bak-orq")) fs.copyFileSync(p, p + ".bak-orq");
+  lista.push({ matcher: "startup", hooks: [{ type: "command", command: cmd, timeout: 60 }] });
+  fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
+  console.log("Agregado a " + p + ": la skill se actualiza sola al abrir Claude Code.");
+}
+EOF
+
 paso "Estado"
 bash "$DIR_SKILL/scripts/agentes.sh"
 cat <<'EOF'
