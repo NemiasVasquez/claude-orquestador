@@ -1,0 +1,82 @@
+"""python3 equipo_test.py"""
+import json, os, socket, sys, tempfile, unittest
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+sys.dont_write_bytecode = True
+import equipo
+
+PLANTILLA = json.loads((Path(__file__).parent.parent / "plantillas/equipo.json").read_text(encoding="utf-8"))
+
+
+class Pruebas(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        cfg = {**PLANTILLA, "publicador": {**PLANTILLA["publicador"], "config": tmp.name}}
+        Path(tmp.name, "equipo.json").write_text(json.dumps(cfg), encoding="utf-8")
+        Path(tmp.name, ".env").write_text("PUBLICADOR_TOKEN=x\n")
+        self.e = equipo.Equipo(Path(tmp.name, "equipo.json"))
+        d = self.e.turno / "r20261228"
+        d.mkdir(parents=True)
+        (d / "post.json").write_text('{"cuenta": "miproyecto", "destinos": [{"canal": "facebook"}, {"canal": "tiktok"}]}')
+        os.environ.update(TELEGRAM_BOT_TOKEN="t", TELEGRAM_CHAT_ID="-100123")
+        self.enviado = []
+
+        def falso(url, datos=None, cabeceras=None, plazo=60):
+            if datos:
+                self.enviado.append((json.loads(datos), cabeceras))
+                return {}
+            return []
+        equipo.pedir = falso
+
+    def test_hueco(self):
+        ahora = datetime(2026, 12, 28, 12, tzinfo=timezone.utc)  # 7:00 en Lima
+        self.assertEqual(self.e.siguiente_hueco(set(), ahora).isoformat(), "2026-12-28T18:00:00-05:00")
+        self.assertEqual(self.e.siguiente_hueco({date(2026, 12, 28), date(2026, 12, 29)}, ahora).day, 30)
+        self.assertEqual(self.e.siguiente_hueco(set(), datetime(2026, 12, 28, 23, tzinfo=timezone.utc)).day, 29)
+
+    def test_aprobar_una_sola_vez(self):
+        self.assertRegex(self.e.aprobar("r20261228"), "Aprobado .* en Facebook. En TikTok")
+        self.assertIn("ya estaba", self.e.aprobar("r20261228"))
+        self.assertEqual(len(self.enviado), 1)
+        self.assertEqual(self.enviado[0][1]["Idempotency-Key"], "equipo-mi-proyecto-r20261228")
+        self.assertIn("ya está programado", self.e.descartar("r20261228"))
+
+    def test_descartado_no_se_publica(self):
+        self.e.descartar("r20261228")
+        self.assertIn("ya estaba descartado", self.e.aprobar("r20261228"))
+        self.assertEqual(self.enviado, [])
+
+    def test_solo_obedece_al_grupo_designado(self):
+        orden = lambda chat, texto="/aprobar_r20261228@mi_bot": self.e.atender({"chat": {"id": chat}, "text": texto})
+        self.assertIsNone(orden(-100999))
+        self.assertIsNone(orden(-100123, "hola"))
+        self.assertIsNone(orden(-100123, "/aprobar_r20261228;ls"))
+        self.assertEqual(self.enviado, [])
+        self.assertIn("No encuentro", orden(-100123, "/aprobar_r20990101"))
+        self.assertIn("Aprobado", orden(-100123))
+
+    def test_grupo_designado(self):
+        def con(tipo, webhook):
+            self.e.telegram = lambda metodo, *_a, **_k: {"getChat": {"type": tipo, "title": "Equipo"}, "getWebhookInfo": {"url": webhook}, "getMe": {"username": "mi_bot"}}[metodo]
+            return self.e.grupo()
+        self.assertIn("Equipo", con("supergroup", ""))
+        for tipo, webhook in (("private", ""), ("group", "https://x")):
+            with self.assertRaises(SystemExit):
+                con(tipo, webhook)
+
+    def test_metricas_sin_red(self):
+        def cae(*_a, **_k):
+            raise socket.timeout("demora")
+        equipo.pedir = cae
+        self.assertEqual(self.e.metricas({"IG_USER_ID_MIPROYECTO": "1", "META_PAGE_ID_MIPROYECTO": "2"}), {"seguidores_instagram": None, "instagram": [], "facebook": []})
+
+    def test_identificador(self):
+        for malo in ("../x", "r2026", "r20261228;ls", "r20990101", "r20261228\n"):
+            with self.assertRaises(SystemExit):
+                self.e.aprobar(malo)
+
+
+unittest.main()

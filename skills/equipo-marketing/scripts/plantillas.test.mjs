@@ -1,0 +1,66 @@
+// node --test plantillas.test.mjs · usa las plantillas del proyecto, así también comprueba que sirvan tal cual.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import * as marca from '../plantillas/marca.mjs'
+import { construir, crearTextos, marcadores, publicacion, VARIANTES } from './plantillas.mjs'
+
+const cfg = JSON.parse(readFileSync(new URL('../plantillas/equipo.json', import.meta.url)))
+const textos = crearTextos({ ...cfg, nombrarElementos: false }), opciones = { marca, textos, fecha: '27/12/2026' }
+const el = { E1: { nombre: 'Pikachu', valor: 77.34, archivo: 'a.webp' }, E2: { nombre: 'Volbeat', valor: 0.93, archivo: 'b.webp' } }
+const bueno = () => ({
+  escenas: [
+    { plantilla: 'duelo', fondo: 'claro', titular: ['¿Cuál vale', 'más?'], elementos: ['E1', 'E2'], voz: '¿Con cuál te quedas?' },
+    { plantilla: 'numero', fondo: 'oscuro', titular: ['La A'], numero: '{precio:E1}', elementos: ['E1'], voz: 'La primera cuesta {hablado:E1} y la segunda no llega ni a {hablado:E2}.' },
+    { plantilla: 'cierre', fondo: 'marca', titular: ['¿Acertaste?'], voz: 'Cuéntame si acertaste.' }
+  ], caption: 'Misma colección y dos precios muy distintos: {precio:E1} contra {precio:E2}. ¿A o B?'
+})
+
+test('las cifras salen de los datos', () => {
+  assert.equal(textos.resolver('{precio:E1} {hablado:E1} {suma:E1,E2} {cuantos:E1,E2} {veces:E1/E2} {hablado:E2}', el), 'S/ 77.34 77 soles S/ 78.27 2 83 93 céntimos')
+  const r = construir(bueno(), el, opciones)
+  assert.match(r.escenas[1].html, /S\/ 77\.34/)
+  assert.match(r.caption, /S\/ 0\.93/)
+  assert.equal(textos.resolver('Precios referenciales en soles.', el), 'Precios referenciales en soles.')
+  assert.equal(textos.marcar('El 62 % eligió; vale {precio:E1}', el), 'El 62 % eligió; vale S/ 77.34')
+})
+test('rechaza cifras a mano, nombres, elementos inexistentes, enlaces y HTML', () => {
+  for (const malo of ['Vale 80 soles', 'Unos soles', 'Cuesta céntimos', 'S/ poco', 'Es gratis', 'El pikachu gana', '{precio:E9}', '{otro:E1}', '{precio:E1', '{precio:constructor}', 'Entra a www.x.com', '<img src=x>'])
+    assert.throws(() => textos.resolver(malo, el), Error, malo)
+  assert.equal(crearTextos(cfg).resolver('El pikachu gana', el), 'El pikachu gana')
+})
+test('un proyecto sin precios también arma su reel', () => {
+  const sin = { E1: { nombre: 'Uno', archivo: 'a.webp' }, E2: { nombre: 'Dos', archivo: 'b.webp' } }, p = bueno(), libres = crearTextos()
+  p.escenas[1] = { ...p.escenas[1], numero: '{cuantos:E1,E2}', voz: 'Son {cuantos:E1,E2} opciones y solo puedes quedarte con una de ellas hoy.' }
+  p.caption = 'Dos opciones de la misma colección y una sola respuesta posible. ¿A o B?'
+  assert.equal(construir(p, sin, { ...opciones, textos: libres }).escenas.length, 3)
+  assert.throws(() => libres.resolver('{precio:E1}', sin))
+  assert.equal(marcadores(), '{cuantos:E1,E2} → 2')
+})
+test('rechaza estructuras que la plantilla no admite', () => {
+  for (const romper of [(p) => p.escenas.pop(), (p) => { p.escenas[0].plantilla = 'numero' }, (p) => { p.escenas[0].elementos = ['E1'] }, (p) => { p.escenas[0].fondo = 'constructor' }, (p) => { p.escenas[0].voz = 'a '.repeat(60) }, (p) => { p.caption = 'corto' }, (p) => { p.escenas[1].numero = '{veces:E1/E2}' }, (p) => { p.escenas[1].titular = ['Vale {precio:E1}'] }, (p) => { p.escenas[1].voz = 'Vale.' }]) {
+    const p = bueno(); romper(p); assert.throws(() => construir(p, el, opciones), Error, String(romper))
+  }
+})
+test('la publicación apunta al video, con enlace medido solo en Facebook', () => {
+  const p = publicacion('r20261228', 'Hola', { cfg, coleccion: { url: 'https://midominio.com/a?b=1', hashtags: '#A' }, fecha: '27/12/2026' })
+  assert.equal(p.medios[0].archivo, 'turno-mi-proyecto/r20261228/9x16.mp4')
+  assert.match(p.destinos[0].texto, /a\?b=1&utm_source=facebook.*utm_content=r20261228/)
+  assert.match(p.destinos[1].texto, /enlace en la bio[^]*#A #MiProyecto[^]*al 27\/12\/2026/)
+  assert.doesNotMatch(p.destinos[1].texto, /utm_/)
+})
+test('cada elemento conserva su letra', () => {
+  const p = bueno(), tres = { ...el, E3: { nombre: 'x', valor: 5, archivo: 'c.webp' } }
+  p.escenas[0] = { ...p.escenas[0], plantilla: 'trio', elementos: ['E1', 'E2', 'E3'] }
+  p.escenas[1] = { ...p.escenas[1], titular: ['B y C'], numero: '{suma:E2,E3}', elementos: ['E2', 'E3'] }
+  assert.deepEqual(construir(p, tres, opciones).escenas.map((e) => [...e.html.matchAll(/text-align:center">(\w)</g)].map((m) => m[1]).join('')), ['ABC', 'BC', ''])
+})
+test('cada composición coloca todos los elementos', () => {
+  const muchos = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`E${i + 1}`, { nombre: 'x', valor: i + 1, archivo: 'a.webp' }]))
+  for (const [plantilla, n] of [['sola', 1], ['duelo', 2], ['trio', 3], ['abanico', 4], ['abanico', 10]]) for (let variante = 0; variante < VARIANTES; variante++) {
+    const p = bueno(); Object.assign(p.escenas[0], { plantilla, elementos: Object.keys(muchos).slice(0, n) })
+    const { html } = construir(p, muchos, { ...opciones, variante }).escenas[0]
+    assert.equal(html.match(/<img/g).length, n)
+    assert.doesNotMatch(html, /undefined|NaN/)
+  }
+})
