@@ -43,7 +43,9 @@ de él salen todas las decisiones y la validación.
 9. **Ninguna pieza repite la estructura de las últimas 6.** Es obligatorio, aunque nadie pida variar: antes de diseñar,
    mira las últimas 9 publicadas y elige otra estructura de `referencias/variedad.md`. Color, fuente y logo se mantienen;
    composición, protagonista y gancho cambian. Nada de rellenar la plantilla del post anterior.
-10. **Orden en Figma.** Cada pieza o noticia va en su propia **sección** de la página, **sin fondo oscuro** (fondo blanco
+10. **Todo enlace lleva UTM**, también el del sticker de una historia y el del perfil. Se arma y se revisa con `$S/scripts/utm.py`; qué va en cada red, en
+    `$S/guias/utm.md`. Sin esa revisión en orden no se entrega ni se publica.
+11. **Orden en Figma.** Cada pieza o noticia va en su propia **sección** de la página, **sin fondo oscuro** (fondo blanco
     del lienzo) y con un título encima: fecha (`28 OCT 2026`) y nombre de la pieza o noticia.
 
 ## Flujo
@@ -55,7 +57,7 @@ de él salen todas las decisiones y la validación.
 | 3. Elección y traducción | Claude | Mira la hoja de contacto, elige **un pin por pieza** y lo traduce con la tabla de `linea-grafica.md`. Con varias opciones de verdad, muéstralas al usuario antes de diseñar |
 | 4. Imágenes | Agente o Claude | Capturas: agente con Playwright (`referencias/proceso.md` § 3). IA: `generate_image` de Figma o un agente con generación de imágenes. Fondo plano del color de la marca y recoloreo con `scripts/recolor-fondo.py` |
 | 5. Armado en Figma | Claude (MCP Figma) | Carga las skills `figma-use` y `figma-generate-design`. Sube los assets con `upload_assets` y arma el marco con las recetas de `referencias/figma-recetas.md`. Revisa con `get_screenshot` |
-| 6. Export y registro | Claude y agente | Exporta el PNG con `get_screenshot` a tamaño real y pásalo por `scripts/variedad.py` contra las últimas 9 portadas. El agente redacta los captions con UTM. Registra la pieza **con su estructura y su gancho** en el archivo de publicaciones del proyecto |
+| 6. Export y registro | Claude y agente | Exporta el PNG con `get_screenshot` a tamaño real y pásalo por `scripts/variedad.py` contra las últimas 9 portadas. El agente redacta los captions con los enlaces de `utm.py crear`. Registra la UTM y la pieza **con su estructura y su gancho** en el archivo de publicaciones del proyecto |
 
 Para **video** (Reels, TikTok, Shorts o Stories), usa la skill hermana **`disenar-videos`**: misma línea gráfica, con animación y control de la zona que tapa cada red.
 
@@ -70,7 +72,8 @@ la imagen, estructura de campaña y qué necesita aprobación del usuario.
       `disenar-videos/referencias/zonas-seguras.md`.
 - [ ] Se cumplen las prohibiciones del proyecto (personas, marcas de terceros, datos de usuarios) y los avisos legales
       van en el caption o en la pieza.
-- [ ] Las promesas son verdaderas y el CTA lleva su UTM.
+- [ ] Las promesas son verdaderas.
+- [ ] `python $S/scripts/utm.py revisar <dominio> <captions>` dice `UTM en orden` y el perfil de cada red tiene su enlace con UTM.
 - [ ] Una serie comparte marca y pie, pero no composición: `variedad.py` no dice `REPITE` y, tapando el texto, se distingue de
       las últimas 6.
 - [ ] Cada lámina tiene al menos una imagen real (no solo texto) y el carrusel alterna fondos claros y oscuros.

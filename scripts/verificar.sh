@@ -33,6 +33,7 @@ paso "Motor de reels: tono de la voz" node --test skills/disenar-videos/scripts/
 paso "Motor de reels: cuenta de Google" node skills/disenar-videos/scripts/reel/cuenta-google.test.mjs
 paso "Equipo de marketing: plantillas" node --test skills/equipo-marketing/scripts/plantillas.test.mjs
 if [ -n "$PY" ]; then
+  paso "Enlaces con UTM" "$PY" scripts/utm_test.py
   paso "Equipo de marketing: aprobación" "$PY" skills/equipo-marketing/scripts/equipo_test.py
   paso "Biblioteca externa" "$PY" skills/disenar-videos/scripts/biblioteca_test.py
 fi
