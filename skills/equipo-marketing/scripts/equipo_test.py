@@ -71,7 +71,7 @@ class Pruebas(unittest.TestCase):
         def cae(*_a, **_k):
             raise socket.timeout("demora")
         equipo.pedir = cae
-        self.assertEqual(self.e.metricas({"IG_USER_ID_MIPROYECTO": "1", "META_PAGE_ID_MIPROYECTO": "2"}), {"seguidores_instagram": None, "publicados": [], "estadisticas_de_instagram": False})
+        self.assertEqual(self.e.metricas({"IG_USER_ID_MIPROYECTO": "1", "META_PAGE_ID_MIPROYECTO": "2"}), {"seguidores_instagram": None, "publicados": [], "estadisticas_de_instagram": False, "videos_tiktok": []})
 
     def test_metricas_unidas_a_cada_pieza(self):
         permitido, insights = True, []
@@ -80,6 +80,8 @@ class Pruebas(unittest.TestCase):
             if url.endswith("/p1") or url.endswith("/p2"):
                 n = url[-1]
                 return {"medios": [{"archivo": f"x/{n}.mp4"}], "destinos": [{"canal": "facebook", "texto": "Hola", "id_externo": "f" + n}, {"canal": "instagram", "texto": "Hola", "id_externo": "i" + n}]}
+            if url.endswith("/v1/tiktok/videos?cuenta=miproyecto"):
+                return [{"titulo": "", "fecha": "2026-12-27T00:29:18.000Z", "url": "u", "portada": "", "duracion": 14, "vistas": 473, "likes": 14, "comentarios": 0, "compartidos": 0}]
             if "v1/publicaciones" in url:
                 ok = [{"canal": "facebook", "estado": "publicado"}, {"canal": "instagram", "estado": "publicado"}]
                 return [{"id": "p1", "programadaPara": "2026-12-26T23:00:00Z", "destinos": ok}, {"id": "p2", "programadaPara": "2026-12-25T23:00:00Z", "destinos": ok},
@@ -99,6 +101,7 @@ class Pruebas(unittest.TestCase):
         self.assertEqual({k: r["publicados"][0][k] for k in ("vistas_facebook", "vistas_instagram", "segundos_vistos", "retencion_pct", "likes_instagram")},
                          {"vistas_facebook": 7, "vistas_instagram": 90, "segundos_vistos": 6.0, "retencion_pct": 50, "likes_instagram": 3})
         self.assertNotIn("retencion_pct", r["publicados"][1])
+        self.assertEqual(r["videos_tiktok"], [{"fecha": "2026-12-26", "texto": "", "duracion_s": 14, "vistas": 473, "likes": 14, "comentarios": 0, "compartidos": 0}])
         permitido, insights = False, []
         r = self.e.metricas(env)
         self.assertEqual((len(r["publicados"]), r["estadisticas_de_instagram"], len(insights)), (2, False, 1))

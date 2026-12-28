@@ -90,8 +90,12 @@ class Equipo:
                     if fila["duracion_s"]:
                         fila["retencion_pct"] = round(100 * fila["segundos_vistos"] / fila["duracion_s"])
             filas.append({k: x for k, x in fila.items() if x is not None})
+        # Aparte y no unidos a su pieza: el video llega a TikTok como borrador y quien lo publica puede cambiarle el día y el texto.
+        tiktok = (leer(f"{self.url.rsplit('/', 1)[0]}/tiktok/videos?cuenta={urllib.parse.quote(self.cuenta)}", Authorization=f"Bearer {env.get('PUBLICADOR_TOKEN', '')}") or []) if "tiktok" in self.cfg["publicador"]["canales"] else []
+        videos = [{"fecha": datetime.fromisoformat(v["fecha"].replace("Z", "+00:00")).astimezone(self.zona).date().isoformat(), "texto": v["titulo"][:140], "duracion_s": v["duracion"],
+                   **{k: v[k] for k in ("vistas", "likes", "comentarios", "compartidos")}} for v in tiktok[:12]]
         return {"seguidores_instagram": grafo(ig, fields="followers_count").get("followers_count") if ig else None, "publicados": filas,
-                "estadisticas_de_instagram": permiso}
+                "estadisticas_de_instagram": permiso, "videos_tiktok": videos}
 
     def guion(self, archivo):
         """Tema y escenas de un reel del equipo, si el archivo es suyo."""
