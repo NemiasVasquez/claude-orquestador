@@ -52,7 +52,7 @@ const conSecretos = (args, segundos) => correr([...cfg.secretos, ...args], segun
 function motor() {
   const ver = [...(cfg.montar ?? [dirname(cfg.marca.archivo)]).map((d) => join(cfg.repo, d)), SKILLS]
   return conSecretos(['docker', ...CAJA, '--memory', '4g', '--security-opt', 'label=disable', '--user', `${process.getuid()}:${process.getgid()}`,
-    ...ver.flatMap((d) => ['-v', `${d}:${d}:ro`]), '-v', `${TRABAJO}:${TRABAJO}`, '-w', '/motor', '-e', 'HOME=/tmp', '-e', 'GEMINI_API_KEY', 'equipo-marketing',
+    ...ver.flatMap((d) => ['-v', `${d}:${d}:ro`]), '-v', `${TRABAJO}:${TRABAJO}`, '-w', '/motor', '-e', 'HOME=/tmp', '-e', cfg.voz === 'google' ? 'GOOGLE_VOZ_CUENTA_B64' : 'GEMINI_API_KEY', 'equipo-marketing',
     'timeout', '840', 'node', join(SKILLS, 'disenar-videos/scripts/reel/reel.mjs'), join(dir, 'guion.mjs'), dir, `--contra=${portadas()}`], 900)
 }
 
@@ -163,7 +163,7 @@ ${hayPrecios ? '- Muestra al menos un precio en un "comparador" o en una escena 
       log('Video: voz, animación y control de zona segura')
       for (let k = 0; ; k++) {
         const { escenas } = construir(p, elementos, { marca, textos, fecha, variante: (Number(hoy.slice(-2)) + k) % VARIANTES })
-        writeFileSync(join(dir, 'guion.mjs'), `import { base, css } from ${JSON.stringify(pathToFileURL(join(cfg.repo, cfg.marca.archivo)).href)}\nexport default { ...base, css, id: 'listo', voz: { ...base.voz, proveedor: 'gemini', modelo: ${JSON.stringify(MODELO_VOZ)} }, escenas: ${JSON.stringify(escenas)} }\n`)
+        writeFileSync(join(dir, 'guion.mjs'), `import { base, css } from ${JSON.stringify(pathToFileURL(join(cfg.repo, cfg.marca.archivo)).href)}\nexport default { ...base, css, id: 'listo', voz: ${cfg.voz === 'google' ? 'base.voz' : `{ ...base.voz, proveedor: 'gemini', modelo: ${JSON.stringify(MODELO_VOZ)} }`}, escenas: ${JSON.stringify(escenas)} }\n`)
         try { await motor(); break } catch (e) {
           if (!e.message.includes('REPITE') || k === VARIANTES - 1) throw e
           log('  portada parecida a otra: pruebo otra composición')
