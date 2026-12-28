@@ -39,7 +39,8 @@ cuánto). Transiciones: `corte`, `sube`, `desliza`, `circulo`, `funde`. Muestra:
   subtítulos en una tira de una línea (altura: `subsY`; estilo: `.subs`). `voz: { proveedor: "google", voz, modelo, estilo, tempo, proyecto }` usa Gemini TTS con la
   sesión de `gcloud` (voz con licencia para publicar); en un servidor sin `gcloud`, con `GOOGLE_VOZ_CUENTA_B64` (cuenta de servicio en base64). `proveedor: "gemini"` usa `GEMINI_API_KEY`, pero suena más grave; sin proveedor usa `edge-tts`, que solo sirve para pruebas y uso interno.
 - **Una sola voz por video, y la misma en todos los de la marca.** El motor graba toda la locución en una toma y la corta por las pausas: pedir
-  cada escena por separado cambia la voz. No cambies de servicio ni de modelo entre videos: «Puck» suena distinto en cada uno, también
+  cada escena por separado cambia la voz. Aun así, el servicio da tomas más graves o agudas: con `voz.tono: [mín, máx]` en Hz (mídelo con `tono.mjs` en videos
+  ya aprobados) el motor repite las que se alejan. No cambies de servicio ni de modelo entre videos: «Puck» suena distinto en cada uno, también
   entre `google` y `gemini`.
 - **Historias y posts:** una sola escena con `--fotos --sin-voz` deja la imagen en `portada.jpg`; con `alto: 1350`, un post 4:5. En las
   historias deja libre el sitio del sticker (encuesta, pregunta, enlace), que se pone en la app.
