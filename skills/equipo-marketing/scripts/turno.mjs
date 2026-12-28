@@ -129,7 +129,7 @@ Responde solo con un JSON, sin explicación:
 Reglas:
 - De 3 a 5 escenas. La primera usa "sola" (1 elemento), "duelo" (2 elementos, se rotulan A y B), "trio" (3, se rotulan A, B y C) o "abanico" (4 a 10), o una de las animadas "carrusel", "cuadricula", "lupa" o "chat". "numero" muestra una cifra grande con 1 a 10 elementos. La última es "cierre", sin elementos.
 - Escenas animadas; usa al menos una y elige la que cuente mejor la idea. Su titular lleva 1 o 2 líneas:
-${hayPrecios ? '  - "comparador": 2 elementos con precios distintos; muestra ambos precios y apaga el barato. Va después de la apertura, porque revela la respuesta.\n' : ''}  - "carrusel": 4 a 8 elementos que pasan de largo; se detiene en el último.
+${hayPrecios ? '  - "comparador": 2 elementos con precios distintos; muestra ambos precios y apaga el barato; su titular va sin cifras. Va después de la apertura, porque revela la respuesta.\n' : ''}  - "carrusel": 4 a 8 elementos que pasan de largo; se detiene en el último.
   - "cuadricula": 4 a 8 elementos a la vez; con "elige":"E3" los demás se apagan (no lo uses en la apertura si revela la respuesta).
   - "lista": "opciones":["…","…","…"], 3 o 4 textos de hasta 22 caracteres; se tachan todos menos el último. 0 o 1 elemento.
   - "chat": "mensajes":["…","…"], 2 o 3 mensajes de hasta 32 caracteres que se responden, como un cambio entre dos personas. 0 o 1 elemento.

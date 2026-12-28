@@ -82,7 +82,7 @@ test('las escenas animadas se arman, suenan y dibujan todos sus elementos', () =
   for (let n = 4; n <= 8; n++) assert.doesNotMatch(construir(con('cuadricula', { elementos: ids.slice(0, n) }), muchos, opciones).escenas[1].html, /undefined|NaN/)
 })
 test('las escenas animadas rechazan lo que no pueden mostrar', () => {
-  for (const [plantilla, extra] of [['comparador', { elementos: ['E1', 'E1'] }], ['cuadricula', { elige: 'E8' }], ['cuadricula', { elige: 'E99' }], ['lupa', { zona: 'constructor' }], ['lista', { opciones: ['Una', 'Dos'] }], ['lista', { opciones: ['A', 'B', 'Vale 80 soles'] }], ['chat', { mensajes: ['<img src=x>', 'b'] }], ['chat', { mensajes: undefined }], ['carrusel', { titular: ['a', 'b', 'c'] }]])
+  for (const [plantilla, extra] of [['comparador', { elementos: ['E1', 'E1'] }], ['comparador', { titular: ['{precio:E2}'] }], ['cuadricula', { elige: 'E8' }], ['cuadricula', { elige: 'E99' }], ['lupa', { zona: 'constructor' }], ['lista', { opciones: ['Una', 'Dos'] }], ['lista', { opciones: ['A', 'B', 'Vale 80 soles'] }], ['chat', { mensajes: ['<img src=x>', 'b'] }], ['chat', { mensajes: undefined }], ['carrusel', { titular: ['a', 'b', 'c'] }]])
     assert.throws(() => construir(con(plantilla, extra), muchos, opciones), Error, plantilla)
 })
 test('no repite en "numero" un precio que ya mostró el comparador', () => {
