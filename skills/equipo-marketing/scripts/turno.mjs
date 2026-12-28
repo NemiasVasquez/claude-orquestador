@@ -133,7 +133,7 @@ ${hayPrecios ? '  - "comparador": 2 elementos con precios distintos; muestra amb
   - "cuadricula": 4 a 8 elementos a la vez; con "elige":"E3" los demás se apagan (no lo uses en la apertura si revela la respuesta).
   - "lista": "opciones":["…","…","…"], 3 o 4 textos de hasta 22 caracteres; se tachan todos menos el último. 0 o 1 elemento.
   - "chat": "mensajes":["…","…"], 2 o 3 mensajes de hasta 32 caracteres que se responden, como un cambio entre dos personas. 0 o 1 elemento.
-  - "lupa": 1 elemento y "zona":"arriba", "centro" o "abajo"; acerca esa parte. No describas detalles que no estén en datos.json.
+  - "lupa": 1 elemento y "zona":"arriba", "centro", "abajo" o "abajo-derecha"; acerca esa parte. No describas detalles que no estén en datos.json.
 - Fondos: ${Object.keys(marca.fondos).join(', ')}; cambia de uno a otro.
 - Titular: 1 a 3 líneas de hasta 16 caracteres ya con la cifra puesta; en "numero", una sola línea. El primero plantea la decisión y se entiende sin sonido. Pregunta algo concreto ("¿Cuál vale más?", no "¿La A o la B?") y la primera escena no revela la respuesta, tampoco en la voz.
 - Voz: hasta 110 caracteres por escena y 170 en total (mínimo 90), frases cortas y completas, como habla la gente, sin repetir palabras dentro de una frase, sin leer el titular tal cual. Habla simple: sin metáforas ("joyas pesadas") ni muletillas ("nomás", "pues").
