@@ -66,3 +66,18 @@ jobs:
       - name: Lista de agentes
         shell: bash
         run: ORQ_CONFIG=/dev/null bash scripts/agentes.sh
+
+  # 4. Lo que llega a main se copia al servidor, para que sus tareas programadas usen siempre la última versión.
+  #    La carpeta va en la variable COPIA_SERVIDOR del repositorio; sin ella, no hace nada.
+  servidor:
+    name: Actualizar la copia del servidor
+    needs: [gitleaks, scripts, skill]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.COPIA_SERVIDOR != ''
+    runs-on: [self-hosted, orquestador]
+    steps:
+      - name: Traer main
+        env:
+          COPIA: ${{ vars.COPIA_SERVIDOR }}
+        run: |
+          git -C "$COPIA" pull --ff-only
+          git -C "$COPIA" log --oneline -1
