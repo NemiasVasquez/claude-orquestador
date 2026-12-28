@@ -41,6 +41,9 @@ cuánto). Transiciones: `corte`, `sube`, `desliza`, `circulo`, `funde`. Muestra:
   Mueve la boca con el volumen real de la voz, parpadea y respira.
 - `--contra=<carpeta de piezas publicadas>`: si la portada repite la composición de una de las 9 últimas, tampoco hay video.
 
+**¿Hace falta otra animación, transición o efecto?** Con una cuenta autorizada se puede consultar la
+[biblioteca privada de iPool23](referencias/biblioteca-externa.md). No se copia: se lee en su plataforma y se cita.
+
 ## Configuración del proyecto (obligatoria)
 
 **Antes de diseñar cualquier escena, lee `docs/marketing/linea-grafica.md` del repo, entera.** Sus secciones
