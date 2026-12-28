@@ -42,7 +42,7 @@ cuánto). Transiciones: `corte`, `sube`, `desliza`, `circulo`, `funde`. Muestra:
 - `--contra=<carpeta de piezas publicadas>`: si la portada repite la composición de una de las 9 últimas, tampoco hay video.
 
 **¿Hace falta otra animación, transición o efecto?** Con una cuenta autorizada se puede consultar la
-[biblioteca privada de iPool23](referencias/biblioteca-externa.md). No se copia: se lee en su plataforma y se cita.
+[biblioteca privada de iPool23](referencias/biblioteca-externa.md). Se trae con `scripts/biblioteca.py`, no se copia a ningún repo y se cita.
 
 ## Configuración del proyecto (obligatoria)
 
