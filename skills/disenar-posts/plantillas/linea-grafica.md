@@ -32,7 +32,7 @@
 - Assets: `<carpeta de imágenes reales>`, `<carpeta de capturas e IA>`.
 - Salida: `public/marketing/<serie>/` + `captions.md`.
 - Registro: `<archivo de publicaciones>`.
-- UTM: orgánico `<…>`, pago `<…>`, campaña `<…>`.
+- UTM: dominio `<sitio.com>`, campaña orgánica `<organico_aaaa_mm>`, de pago `<…>`. Perfiles con enlace UTM: `<facebook sí/no, instagram sí/no, …>`.
 
 ## Series y referencias usadas
 | Serie | Pieza | Pin | Patrón tomado |

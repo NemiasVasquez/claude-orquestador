@@ -17,7 +17,7 @@ Comprueba las cifras en Ads Manager antes de lanzar: Meta las cambia.
   - texto principal: ~125 caracteres visibles;
   - título: ~40 caracteres;
   - descripción: ~30 caracteres;
-  - el enlace con UTM de pago (por ejemplo `utm_source=meta_ads&utm_medium=paid_social`).
+  - el enlace con UTM de pago (por ejemplo `utm_source=facebook&utm_medium=paid_social&utm_campaign=<campaña>&utm_content=<id del anuncio>`; GA4 no reconoce `meta_ads` como red social).
 - **Prueba 2-3 creatividades** distintas por conjunto: mensajes distintos, no colores distintos. Apaga la que pierda a los
   3-5 días.
 

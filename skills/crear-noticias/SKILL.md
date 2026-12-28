@@ -35,8 +35,9 @@ Si no existe, créalo desde `plantillas/config.md` y pide al usuario lo que falt
    fuente oficial. No se usan imágenes de terceros salvo que `config.md` lo permita (kit de prensa, licencia).
 4. **SEO de verdad:** una palabra clave por noticia, título con la palabra clave y el nombre propio, primer párrafo
    que responde qué, cuándo y dónde, enlaces internos al sitio. Ver `referencias/seo.md`.
-5. **No duplicar:** revisa el registro antes de elegir; una noticia ya publicada solo vuelve como actualización.
-6. **Publicar es del usuario:** la web se publica con el método de `config.md` **después** de que el usuario apruebe
+5. **Todo enlace desde redes lleva UTM** y ningún enlace interno de la noticia la lleva. Se arma y se revisa con `$S/scripts/utm.py` (`$S/guias/utm.md`).
+6. **No duplicar:** revisa el registro antes de elegir; una noticia ya publicada solo vuelve como actualización.
+7. **Publicar es del usuario:** la web se publica con el método de `config.md` **después** de que el usuario apruebe
    el lote. Las redes se dejan listas (texto + imagen) salvo que `config.md` diga otra cosa. Nunca se crean cuentas
    ni se automatizan registros.
 
@@ -60,7 +61,8 @@ mismo encontró.
 - [ ] Cada dato tiene su fuente oficial en `fuentes.md`, con la frase que lo confirma, y la fecha está en la ventana.
 - [ ] Nada copiado: ni párrafos de la fuente ni imágenes sin permiso. El aviso legal de `config.md` está donde corresponde.
 - [ ] Título con palabra clave y nombre propio, dentro del límite; primer párrafo con qué, cuándo y dónde.
-- [ ] Enlace a la fuente oficial y al menos un enlace interno del sitio; los enlaces a redes llevan UTM.
+- [ ] Enlace a la fuente oficial y al menos un enlace interno del sitio.
+- [ ] `python $S/scripts/utm.py revisar <dominio> texto.md facebook.md instagram.md …` dice `UTM en orden`.
 - [ ] Cada canal tiene su formato y su largo (`referencias/formatos.md`); sin promesas falsas sobre el producto.
 - [ ] La pieza de redes no repite la estructura de las últimas 6 (`disenar-posts/scripts/variedad.py`).
 - [ ] Portada legible en un celular, con la marca, sin texto cortado y sin elementos prohibidos.

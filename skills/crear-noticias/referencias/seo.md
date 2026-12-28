@@ -37,6 +37,6 @@ encabezado) y su respuesta empieza por el dato. Para el SEO, GEO y AEO del resto
 
 ## Redes
 
-- Enlace a la noticia web con UTM (`utm_source=<red>&utm_medium=social&utm_campaign=noticias`), salvo en Instagram
+- Enlace a la noticia web con UTM (`utm_source=<red>&utm_medium=social&utm_campaign=noticias&utm_content=<slug>`), salvo en Instagram
   y TikTok, donde va "link en la bio" o el enlace que permita la red.
 - Hashtags: 3–5 específicos (juego, set, evento) + el de la marca.
