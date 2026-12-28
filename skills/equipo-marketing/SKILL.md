@@ -37,6 +37,9 @@ Linux con Docker 28 o superior, Node 22, Python 3.9, `git`, `cron` y `flock`, un
 publicador que atienda `/v1/publicaciones` con su `.env` (`PUBLICADOR_TOKEN` y, para las métricas, `META_PAGE_TOKEN_<CUENTA>`,
 `META_PAGE_ID_<CUENTA>` e `IG_USER_ID_<CUENTA>`). Tres secretos: los dos de Telegram y el de la voz.
 
+**Modelos:** el equipo escribe con los modelos gratuitos de OpenCode, que comparten un cupo por servidor. Si se agota, el guionista y el
+revisor siguen con Gemini (`GEMINI_API_KEY`, opcional) y esa noche no hay dosier de tendencias. Los ensayos gastan el mismo cupo.
+
 **Voz:** con `"voz": "google"` en `equipo.json` el turno usa la misma voz que los videos hechos a mano (la de `marca.archivo`). Necesita
 `GOOGLE_VOZ_CUENTA_B64`: la clave JSON, en base64, de una cuenta de servicio cuyo rol solo tenga `aiplatform.endpoints.predict` y
 `serviceusage.services.use`. Sin esa opción usa `GEMINI_API_KEY`, que es gratis pero suena distinto y tiene cupo diario.
