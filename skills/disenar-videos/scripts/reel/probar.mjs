@@ -40,7 +40,7 @@ const reel = (ruta, ...mas) => new Promise((ok) => {
 // Voz ya guardada (un tono) para probar los subtítulos sin pedirla a nadie.
 const conVoz = (nombre, html, mas) => {
   const frase = "Uno dos tres cuatro cinco seis", v = { voz: "x", ritmo: "+0%", proveedor: "google", modelo: "m", estilo: "", tempo: 1 };
-  const base = join(dir, nombre, "voz", createHash("sha1").update([v.voz, v.ritmo, v.modelo, v.estilo, v.tempo, undefined, frase].join("|")).digest("hex").slice(0, 16));
+  const base = join(dir, nombre, "voz", createHash("sha1").update([v.voz, v.ritmo, v.modelo, v.estilo, v.tempo, frase, 0].join("|")).digest("hex").slice(0, 16));
   mkdirSync(dirname(base), { recursive: true });
   spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "sine=duration=2", `${base}.mp3`]);
   writeFileSync(`${base}.json`, JSON.stringify(frase.split(" ").map((w, i) => [w, i / 3, (i + 1) / 3])));

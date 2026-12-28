@@ -202,7 +202,7 @@ export function construir(p, elementos, { marca, textos, fecha, variante = 0 }) 
       html = titular(marca, lineas, lineas.length - 1, tinta, i === 0) + a.html
       efectos = a.efectos
     } else html = titular(marca, lineas, Math.min(Number.isInteger(e.resaltada) ? e.resaltada : lineas.length - 1, lineas.length - 1), tinta, i === 0) + capa(dibujar(marca, cs, i ? 'm-pop' : '', variante, letras), 'm-deriva')
-    return { id: `e${i + 1}`, dur: 2.2, fondo, transicion: i ? ['desliza', 'circulo', 'sube', 'funde'][(i - 1) % 4] : 'corte', voz: resolver(e.voz, elementos), tono: 'playful and curious, clear diction.', html, efectos: [{ tipo: i ? 'aire' : 'golpe', t: 0, vol: 0.7 }, ...efectos],
+    return { id: `e${i + 1}`, dur: 2.2, fondo, transicion: i ? ['desliza', 'circulo', 'sube', 'funde'][(i - 1) % 4] : 'corte', voz: resolver(e.voz, elementos), html, efectos: [{ tipo: i ? 'aire' : 'golpe', t: 0, vol: 0.7 }, ...efectos],
       repite: (e.voz.match(/\{(suma)?hablad[oa]:/g) ?? []).length > 1 } // dos precios dichos seguidos repiten «soles» sin sonar mal
   })
   if (hayPrecios && !es.some((e) => e.plantilla === 'comparador' || (e.plantilla === 'numero' && /\{(precio|suma):/.test(e.numero)))) falla('falta al menos un "comparador" o una escena "numero" con {precio:…} o {suma:…}: el público quiere ver el precio')

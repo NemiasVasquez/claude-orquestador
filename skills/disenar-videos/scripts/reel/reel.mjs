@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { createRequire } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { cortar } from "./cortar.mjs";
 import { pista as pistaEfectos } from "./efectos.mjs";
 
 const W = 1080, FPS = 30, CRUCE = 0.3, PAGINAS = 4;
@@ -48,9 +49,12 @@ for (const e of g.escenas) {
   if (r) throw new Error(`Escena "${e.id}": la frase repite «${r}» y suena enredada. Dilo con otras palabras (o pon \`repite: true\` si es a propósito): "${e.voz}"`);
 }
 const duracion = (f) => Number(correr("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]));
-const hash = (e) => createHash("sha1").update([VOZ.voz, VOZ.ritmo, ...(["google", "gemini"].includes(VOZ.proveedor) ? [VOZ.modelo, VOZ.estilo, VOZ.tempo, e.tono] : []), e.voz].join("|")).digest("hex").slice(0, 16);
-if (["google", "gemini"].includes(VOZ.proveedor)) {
-  for (const e of g.escenas.filter((e) => e.voz)) await vozGoogle(e, join(salida, "voz", hash(e)));
+const UNA_TOMA = ["google", "gemini"].includes(VOZ.proveedor);
+const hablan = g.escenas.filter((e) => e.voz);
+// En una sola toma el archivo depende de toda la locución; con edge-tts, solo de su frase.
+const hash = (e) => createHash("sha1").update([VOZ.voz, VOZ.ritmo, ...(UNA_TOMA ? [VOZ.modelo, VOZ.estilo, VOZ.tempo, textos.join("\n"), hablan.indexOf(e)] : [e.voz])].join("|")).digest("hex").slice(0, 16);
+if (UNA_TOMA) {
+  if (textos.length) await locucion(hablan, hablan.map((e) => join(salida, "voz", hash(e))));
 } else if (textos.length) {
   writeFileSync(join(salida, "voces.json"), JSON.stringify({ ...VOZ, textos }));
   correr(process.env.PYTHON ?? "python", [join(aqui, "../guia/voz.py"), join(salida, "voces.json"), join(salida, "voz")]);
@@ -83,42 +87,59 @@ function repetida(frase) {
   return "";
 }
 
-/** Locución con Gemini TTS. Queda guardada: solo se vuelve a pedir si cambia el texto, el tono o la voz. */
-async function vozGoogle(e, base) {
-  if (existsSync(`${base}.json`)) return;
-  mkdirSync(dirname(base), { recursive: true });
+/** Toda la locución en una sola petición: pedir cada frase por separado cambia la voz de una escena a otra. Se corta por las pausas. */
+async function locucion(es, bases) {
+  if (bases.every((b) => existsSync(`${b}.json`))) return;
+  mkdirSync(join(salida, "voz"), { recursive: true });
   const pedirAudio = VOZ.proveedor === "gemini" ? audioGemini() : audioGoogle();
-  const esperado = e.voz.length / 13, crudo = `${base}.crudo.mp3`;
+  const partes = es.map((e) => e.voz.split(/\s+/)), peso = (p) => p.length + 1 + (/[.?!:]$/.test(p) ? 5 : /[,;]$/.test(p) ? 3 : 0);
+  const pesos = partes.map((ps) => ps.reduce((s, p) => s + peso(p), 0));
+  const esperado = textos.join(" ").length / 13 + es.length, crudo = join(salida, "voz", "toma.mp3");
+  let cortes;
   for (let intento = 1; ; intento++) {
-    const j = await pedirAudio(e).catch((err) => ({ error: err })); // red caída o respuesta que no es JSON: se reintenta
+    const j = await pedirAudio().catch((err) => ({ error: err })); // red caída o respuesta que no es JSON: se reintenta
+    let motivo = j.error?.message;
     if (j.audioContent) {
       const audio = Buffer.from(j.audioContent, "base64");
       if (j.pcm) spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", "-", "-b:a", "192k", crudo], { input: audio });
       else writeFileSync(crudo, audio);
       // A veces repite la frase o lee la indicación: se nota porque dura mucho más.
-      if (duracion(crudo) <= esperado * 1.5 + 1) break;
+      if (duracion(crudo) > esperado * 1.6 + 1) motivo = `dura ${duracion(crudo).toFixed(1)} s y se esperaban ${esperado.toFixed(1)} s`;
+      else if ((cortes = cortar(muestras(crudo), pesos))) break;
+      else motivo = "no se distinguen las pausas entre escenas";
     }
-    if (intento === 4) throw new Error(`Voz de "${e.id}": ${j.error?.message ?? `dura ${duracion(crudo).toFixed(1)} s y se esperaban ${esperado.toFixed(1)} s`}`);
+    if (intento === 4) throw new Error(`Voz: ${motivo}`);
     await new Promise((ok) => setTimeout(ok, 4000));
   }
   const borde = (db) => `silenceremove=start_periods=1:start_threshold=${db}dB`;
-  correr("ffmpeg", ["-v", "error", "-y", "-i", crudo, "-af", `${borde(-45)},areverse,${borde(-55)},areverse,atempo=${VOZ.tempo ?? 1}`, "-b:a", "192k", `${base}.mp3`]);
+  bases.forEach((base, i) => {
+    const [ini, fin] = cortes[i];
+    correr("ffmpeg", ["-v", "error", "-y", "-i", crudo, "-af", `atrim=${ini}:${fin},asetpts=PTS-STARTPTS,${borde(-45)},areverse,${borde(-55)},areverse,atempo=${VOZ.tempo ?? 1}`, "-b:a", "192k", `${base}.mp3`]);
+    // shortcut: esta API no da el instante de cada palabra; se reparte por largo y pausas. Si el subtítulo se desfasa, frases más cortas.
+    const segundos = duracion(`${base}.mp3`) / pesos[i];
+    let t = 0;
+    writeFileSync(`${base}.json`, JSON.stringify(partes[i].map((p) => { const a = t; t += peso(p) * segundos; return [p, a, t]; })));
+  });
   rmSync(crudo);
-  // shortcut: esta API no da el instante de cada palabra; se reparte por largo y pausas. Si el subtítulo se desfasa, frases más cortas.
-  const partes = e.voz.split(/\s+/), peso = (p) => p.length + 1 + (/[.?!:]$/.test(p) ? 5 : /[,;]$/.test(p) ? 3 : 0);
-  const segundos = duracion(`${base}.mp3`) / partes.reduce((s, p) => s + peso(p), 0);
-  let t = 0;
-  writeFileSync(`${base}.json`, JSON.stringify(partes.map((p) => { const ini = t; t += peso(p) * segundos; return [p, ini, t]; })));
+}
+
+function muestras(archivo) {
+  const b = spawnSync("ffmpeg", ["-v", "error", "-i", archivo, "-f", "s16le", "-ac", "1", "-ar", "16000", "-"], { maxBuffer: 1 << 28 }).stdout;
+  return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length - (b.length % 2)));
+}
+
+function indicacion() {
+  return `${VOZ.estilo ?? ""} Same speaker, same voice and same tone from beginning to end.${textos.length > 1 ? " [long pause] is never read aloud: it is one full second of silence." : ""}`.trim();
 }
 
 function audioGoogle() {
   if (!VOZ.proyecto || !VOZ.modelo) throw new Error("voz con proveedor google necesita `modelo` y `proyecto`");
   const token = spawnSync("gcloud auth print-access-token", { shell: true, encoding: "utf8" }).stdout?.trim();
   if (!token) throw new Error("Sin sesión de Google: corre `gcloud auth login`");
-  return (e) => fetch("https://texttospeech.googleapis.com/v1/text:synthesize", {
-    method: "POST", signal: AbortSignal.timeout(60000),
+  return () => fetch("https://texttospeech.googleapis.com/v1/text:synthesize", {
+    method: "POST", signal: AbortSignal.timeout(120000),
     headers: { Authorization: `Bearer ${token}`, "x-goog-user-project": VOZ.proyecto, "Content-Type": "application/json; charset=utf-8" },
-    body: JSON.stringify({ input: { prompt: `${VOZ.estilo ?? ""} ${e.tono ?? ""}`.trim(), text: e.voz }, voice: { languageCode: VOZ.idioma ?? "es-US", name: VOZ.voz, modelName: VOZ.modelo }, audioConfig: { audioEncoding: "MP3" } }),
+    body: JSON.stringify({ input: { prompt: indicacion(), text: textos.join("\n[long pause]\n") }, voice: { languageCode: VOZ.idioma ?? "es-US", name: VOZ.voz, modelName: VOZ.modelo }, audioConfig: { audioEncoding: "MP3" } }),
   }).then((r) => r.json());
 }
 
@@ -126,12 +147,12 @@ function audioGoogle() {
 function audioGemini() {
   const modelos = [VOZ.modelo].flat(), clave = process.env.GEMINI_API_KEY;
   if (!clave || !modelos[0]) throw new Error("voz con proveedor gemini necesita `modelo` y la variable GEMINI_API_KEY");
-  return async (e) => {
+  return async () => {
     let j;
     for (const m of modelos) {
       j = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-        method: "POST", signal: AbortSignal.timeout(60000), headers: { "x-goog-api-key": clave, "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: `${VOZ.estilo ?? ""} ${e.tono ?? ""}`.trim() + `\n\n${e.voz}` }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOZ.voz } } } } }),
+        method: "POST", signal: AbortSignal.timeout(120000), headers: { "x-goog-api-key": clave, "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: `${indicacion()}\n\n${textos.join("\n[long pause]\n")}` }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOZ.voz } } } } }),
       }).then((r) => r.json());
       const audio = j.candidates?.[0]?.content?.parts?.find((p) => p.inlineData)?.inlineData.data;
       if (audio) return { audioContent: audio, pcm: true };
