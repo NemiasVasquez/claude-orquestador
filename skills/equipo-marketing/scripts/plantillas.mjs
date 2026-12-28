@@ -84,7 +84,7 @@ const ancho = (s) => s.length + (s.match(/[mw]/gi)?.length ?? 0) * 0.5
 
 function titular(marca, lineas, resaltada, tinta, primera) {
   const largo = Math.max(...lineas.map((l, i) => ancho(l) + (i === resaltada ? 1 : 0)))
-  const cuerpo = Math.floor(Math.min(176, 768 / (marca.anchoLetra * largo), 400 / lineas.length))
+  const cuerpo = Math.floor(Math.min(176, 740 / (marca.anchoLetra * largo), 400 / lineas.length))
   return `<h1 style="left:120px;top:300px;font-size:${cuerpo}px;color:${tinta}">${lineas.map((l, i) =>
     `<span class="${i === resaltada ? 'caja ' : ''}${primera ? (i === resaltada ? 'm-late' : '') : 'm-golpe'}" style="--t:${primera ? 1 : i * 0.12}s">${esc(l)}</span>`).join('<br>')}</h1>`
 }
@@ -98,12 +98,12 @@ const ANIMADAS = {
   /** Dos elementos con su precio: el barato se apaga. */
   comparador({ marca, cs, letras, tinta, fondo, fecha, precio }) {
     if (cs.some((c) => !(c.valor > 0)) || cs[0].valor === cs[1].valor) falla('"comparador" necesita dos elementos con precios distintos')
-    const zoom = 320 / cuadro(marca)[0], textos = cs.map(precio), cuerpo = Math.floor(Math.min(84, 270 / (marca.anchoLetra * Math.max(...textos.map((s) => s.length)))))
+    const zoom = 400 / cuadro(marca)[0], textos = cs.map(precio), cuerpo = Math.floor(Math.min(84, 260 / (marca.anchoLetra * Math.max(...textos.map((s) => s.length)))))
     const html = cs.map((c, i) => {
-      const x = 120 + i * 340, gana = c.valor > cs[1 - i].valor
-      const pieza = marca.tarjeta(c, { x, y: 960, zoom, clase: 'm-sube', t: i * 0.12 }) + (letras.get(c) ? letra(marca.tono, letras.get(c), x + 90, 1110) : '') +
-        `<div class="num m-pop" style="left:${x}px;top:835px;width:320px;height:110px;line-height:110px;text-align:center;border-radius:24px;background:${tinta};color:${fondo};font-size:${cuerpo}px;--t:${0.5 + i * 0.35}s">${esc(textos[i])}</div>`
-      return capa(pieza, gana ? 'm-late' : 'm-apaga', '--t:1.4s', `${x + 160}px 1150px`)
+      const x = 90 + i * 420, px = 140 + i * 340, gana = c.valor > cs[1 - i].valor
+      const pieza = marca.tarjeta(c, { x, y: 960, zoom, clase: 'm-sube', t: i * 0.12 }) + (letras.get(c) ? `<div style="position:absolute;zoom:.7">${letra(marca.tono, letras.get(c), (px - 10) / 0.7, 1010 / 0.7)}</div>` : '') +
+        `<div class="num m-pop" style="left:${px}px;top:835px;width:300px;height:110px;line-height:110px;text-align:center;border-radius:24px;background:${tinta};color:${fondo};font-size:${cuerpo}px;--t:${0.5 + i * 0.35}s">${esc(textos[i])}</div>`
+      return capa(pieza, gana ? 'm-late' : 'm-apaga', '--t:1.4s', `${x + 200}px 1150px`)
     }).join('') + `<div class="mono m-sube" style="left:120px;top:640px;color:${tinta};--t:.8s">Aprox. al ${fecha}</div>`
     return { html, efectos: [{ tipo: 'pop', t: 0.5 }, { tipo: 'pop', t: 0.85 }, { tipo: 'golpe', t: 1.4 }] }
   },
@@ -201,9 +201,13 @@ export function construir(p, elementos, { marca, textos, fecha, variante = 0 }) 
       html = titular(marca, lineas, lineas.length - 1, tinta, i === 0) + a.html
       efectos = a.efectos
     } else html = titular(marca, lineas, Math.min(Number.isInteger(e.resaltada) ? e.resaltada : lineas.length - 1, lineas.length - 1), tinta, i === 0) + capa(dibujar(marca, cs, i ? 'm-pop' : '', variante, letras), 'm-deriva')
-    return { id: `e${i + 1}`, dur: 2.2, fondo, transicion: i ? ['desliza', 'circulo', 'sube', 'funde'][(i - 1) % 4] : 'corte', voz: resolver(e.voz, elementos), tono: 'playful and curious, clear diction.', html, efectos: [{ tipo: i ? 'aire' : 'golpe', t: 0, vol: 0.7 }, ...efectos] }
+    return { id: `e${i + 1}`, dur: 2.2, fondo, transicion: i ? ['desliza', 'circulo', 'sube', 'funde'][(i - 1) % 4] : 'corte', voz: resolver(e.voz, elementos), tono: 'playful and curious, clear diction.', html, efectos: [{ tipo: i ? 'aire' : 'golpe', t: 0, vol: 0.7 }, ...efectos],
+      repite: (e.voz.match(/\{(suma)?hablad[oa]:/g) ?? []).length > 1 } // dos precios dichos seguidos repiten «soles» sin sonar mal
   })
   if (hayPrecios && !es.some((e) => e.plantilla === 'comparador' || (e.plantilla === 'numero' && /\{(precio|suma):/.test(e.numero)))) falla('falta al menos un "comparador" o una escena "numero" con {precio:…} o {suma:…}: el público quiere ver el precio')
+  const comparados = es.filter((e) => e.plantilla === 'comparador').flatMap((e) => e.elementos)
+  const repetido = es.find((e) => e.plantilla === 'numero' && comparados.includes(e.numero.match(/^\{precio:([^},]+)\}$/)?.[1]))
+  if (repetido) falla('"comparador" ya muestra ese precio: cambia la escena "numero" por otra que aporte algo nuevo')
   const voz = escenas.map((e) => e.voz).join(' ')
   if (voz.length < 90) falla(`la voz suma ${voz.length} caracteres: es muy corta, mínimo 90`)
   if (voz.length > LARGO_VOZ) falla(`la voz suma ${voz.length} caracteres; máximo ${LARGO_VOZ}`)
