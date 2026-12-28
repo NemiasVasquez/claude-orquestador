@@ -29,7 +29,10 @@ PY=$(command -v python3 || command -v python); if [ -n "$PY" ] && "$PY" -c '' 2>
 paso "Adaptadores de agentes" adaptadores_ok
 paso "Skills: frontmatter, enlaces y rutas" node scripts/verificar-skills.js
 paso "Equipo de marketing: plantillas" node --test skills/equipo-marketing/scripts/plantillas.test.mjs
-if [ -n "$PY" ]; then paso "Equipo de marketing: aprobación" "$PY" skills/equipo-marketing/scripts/equipo_test.py; fi
+if [ -n "$PY" ]; then
+  paso "Equipo de marketing: aprobación" "$PY" skills/equipo-marketing/scripts/equipo_test.py
+  paso "Biblioteca externa" "$PY" skills/disenar-videos/scripts/biblioteca_test.py
+fi
 if [ "${1:-}" = --completo ]; then cd "$AQUI" && paso "Motor de reels" node "$DIR/skills/disenar-videos/scripts/reel/probar.mjs"; fi
 [ $falla = 0 ] && echo "Todo en orden."
 exit $falla
