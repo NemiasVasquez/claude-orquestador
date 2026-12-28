@@ -12,6 +12,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { cortar } from "./cortar.mjs";
 import { tokenDeCuenta } from "./cuenta-google.mjs";
+import { tono } from "./tono.mjs";
 import { pista as pistaEfectos } from "./efectos.mjs";
 
 const W = 1080, FPS = 30, CRUCE = 0.3, PAGINAS = 4;
@@ -106,10 +107,15 @@ async function locucion(es, bases) {
       else writeFileSync(crudo, audio);
       // A veces repite la frase o lee la indicación: se nota porque dura mucho más.
       if (duracion(crudo) > esperado * 1.6 + 1) motivo = `dura ${duracion(crudo).toFixed(1)} s y se esperaban ${esperado.toFixed(1)} s`;
-      else if ((cortes = cortar(muestras(crudo), pesos))) break;
-      else motivo = "no se distinguen las pausas entre escenas";
+      else {
+        const m = muestras(crudo), hz = VOZ.tono ? tono(m) : 0;
+        // El mismo servicio da tomas más graves o agudas, y suenan a otra persona.
+        if (VOZ.tono && (hz < VOZ.tono[0] || hz > VOZ.tono[1])) motivo = `la toma suena a ${hz} Hz y la marca va de ${VOZ.tono.join(" a ")} Hz`;
+        else if ((cortes = cortar(m, pesos))) break;
+        else motivo = "no se distinguen las pausas entre escenas";
+      }
     }
-    if (intento === 4) throw new Error(`Voz: ${motivo}`);
+    if (intento === 8) throw new Error(`Voz: ${motivo}`);
     await new Promise((ok) => setTimeout(ok, 4000));
   }
   const borde = (db) => `silenceremove=start_periods=1:start_threshold=${db}dB`;
