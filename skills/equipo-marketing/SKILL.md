@@ -35,7 +35,11 @@ carpetas que el motor puede leer: no incluyas las que tengan claves. En `secreto
 
 Linux con Docker 28 o superior, Node 22, Python 3.9, `git`, `cron` y `flock`, unos 5 GB de disco y 4 GB de memoria libres. Además, un
 publicador que atienda `/v1/publicaciones` con su `.env` (`PUBLICADOR_TOKEN` y, para las métricas, `META_PAGE_TOKEN_<CUENTA>`,
-`META_PAGE_ID_<CUENTA>` e `IG_USER_ID_<CUENTA>`). Tres secretos: `GEMINI_API_KEY` (voz) y los dos de Telegram.
+`META_PAGE_ID_<CUENTA>` e `IG_USER_ID_<CUENTA>`). Tres secretos: los dos de Telegram y el de la voz.
+
+**Voz:** con `"voz": "google"` en `equipo.json` el turno usa la misma voz que los videos hechos a mano (la de `marca.archivo`). Necesita
+`GOOGLE_VOZ_CUENTA_B64`: la clave JSON, en base64, de una cuenta de servicio cuyo rol solo tenga `aiplatform.endpoints.predict` y
+`serviceusage.services.use`. Sin esa opción usa `GEMINI_API_KEY`, que es gratis pero suena distinto y tiene cupo diario.
 
 ## Grupo de Telegram que aprueba
 

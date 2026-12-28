@@ -1,7 +1,7 @@
 // Reel animado: node reel.mjs <guion.mjs> <salida> [--fotos] [--zona=todas] [--musica=pista.mp3] [--contra=carpeta]
 // --contra: carpeta con los videos o piezas anteriores; si la portada repite la composición de una de las 9 últimas, no hay video.
 // Todo reel lleva voz (--sin-voz solo si la persona lo pide). Por defecto edge-tts (PYTHON = intérprete con ../guia/requisitos.txt);
-// con voz.proveedor "google", Gemini TTS con la sesión de gcloud; con "gemini", la misma voz con GEMINI_API_KEY (servidores). Se corre desde el proyecto (usa su Playwright) y necesita ffmpeg.
+// con voz.proveedor "google", Gemini TTS con la sesión de gcloud o, en un servidor, con GOOGLE_VOZ_CUENTA_B64; con "gemini", GEMINI_API_KEY (suena más grave). Se corre desde el proyecto (usa su Playwright) y necesita ffmpeg.
 // El tiempo es virtual: cada cuadro fija el instante de todas las animaciones CSS, así que el resultado no depende del equipo.
 // Antes de codificar mide cada texto contra zonas.json: si la interfaz de la red lo taparía, no hay video.
 import { createHash } from "node:crypto";
@@ -11,6 +11,7 @@ import { createRequire } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { cortar } from "./cortar.mjs";
+import { tokenDeCuenta } from "./cuenta-google.mjs";
 import { pista as pistaEfectos } from "./efectos.mjs";
 
 const W = 1080, FPS = 30, CRUCE = 0.3, PAGINAS = 4;
@@ -91,7 +92,7 @@ function repetida(frase) {
 async function locucion(es, bases) {
   if (bases.every((b) => existsSync(`${b}.json`))) return;
   mkdirSync(join(salida, "voz"), { recursive: true });
-  const pedirAudio = VOZ.proveedor === "gemini" ? audioGemini() : audioGoogle();
+  const pedirAudio = VOZ.proveedor === "gemini" ? audioGemini() : await audioGoogle();
   const partes = es.map((e) => e.voz.split(/\s+/)), peso = (p) => p.length + 1 + (/[.?!:]$/.test(p) ? 5 : /[,;]$/.test(p) ? 3 : 0);
   const pesos = partes.map((ps) => ps.reduce((s, p) => s + peso(p), 0));
   const esperado = textos.join(" ").length / 13 + es.length, crudo = join(salida, "voz", "toma.mp3");
@@ -132,9 +133,10 @@ function indicacion() {
   return `${VOZ.estilo ?? ""} Same speaker, same voice and same tone from beginning to end.${textos.length > 1 ? " [long pause] is never read aloud: it is one full second of silence." : ""}`.trim();
 }
 
-function audioGoogle() {
+async function audioGoogle() {
   if (!VOZ.proyecto || !VOZ.modelo) throw new Error("voz con proveedor google necesita `modelo` y `proyecto`");
-  const token = spawnSync("gcloud auth print-access-token", { shell: true, encoding: "utf8" }).stdout?.trim();
+  const cuenta = process.env.GOOGLE_VOZ_CUENTA_B64;
+  const token = cuenta ? await tokenDeCuenta(cuenta) : spawnSync("gcloud auth print-access-token", { shell: true, encoding: "utf8" }).stdout?.trim();
   if (!token) throw new Error("Sin sesión de Google: corre `gcloud auth login`");
   return () => fetch("https://texttospeech.googleapis.com/v1/text:synthesize", {
     method: "POST", signal: AbortSignal.timeout(120000),
