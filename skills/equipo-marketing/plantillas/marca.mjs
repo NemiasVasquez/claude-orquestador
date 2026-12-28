@@ -9,6 +9,8 @@ export const fondos = { claro: ['#fafafa', '#09090b'], marca: ['#2563eb', '#ffff
 export const tono = { papel: '#fafafa', tinta: '#09090b' }
 /** Ancho medio de una letra del titular respecto a su alto: 0.42 en fuentes condensadas, 0.62 en normales. */
 export const anchoLetra = 0.62
+/** Ancho y alto en px de la tarjeta con zoom 1. */
+export const medidas = [640, 881]
 
 export const css = `
   body{font-family:sans-serif;font-weight:800;color:#fafafa}

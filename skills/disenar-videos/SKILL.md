@@ -32,6 +32,9 @@ cuánto). Transiciones: `corte`, `sube`, `desliza`, `circulo`, `funde`. Muestra:
 - **No genera el video** si un texto o un `[data-clave]` queda bajo la interfaz de la red, dos textos se enciman o la letra mide menos de
   32 px. Marca con `data-clave="nombre"` las imágenes que deben verse enteras y con `data-decorativo` lo que puede taparse.
 - Clip de la app: `<img data-clip="clip.webm" data-desde="2" data-vel="1.2">`.
+- **Efectos de sonido:** `efectos: [{ tipo: "pop", t: 0.4, vol: 1 }]` en la escena, con `t` desde que empieza. Tipos: `golpe`, `pop`, `clic`,
+  `tacha`, `aire`, `mensaje` y `brillo`. Los genera el motor, sin archivos ni licencias, y quedan debajo de la voz. Uno por cada cosa que se mueve, no más.
+- **Ritmo:** algo cambia en pantalla al menos cada 1,5 s; `m-deriva` evita que una escena quede congelada.
 - **Voz obligatoria:** el guion sin `voz` no genera video. Cada escena se escribe con lo que se dice; el tiempo lo pone la locución y salen
   subtítulos en una tira de una línea (altura: `subsY`; estilo: `.subs`). `voz: { proveedor: "google", voz, modelo, estilo, tempo, proyecto }` usa Gemini TTS con la
   sesión de `gcloud` (voz con licencia para publicar); en un servidor, `proveedor: "gemini"` da la misma voz con `GEMINI_API_KEY`; sin proveedor usa `edge-tts`, que solo sirve para pruebas y uso interno.

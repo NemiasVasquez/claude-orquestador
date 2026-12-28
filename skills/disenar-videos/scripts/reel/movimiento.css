@@ -42,3 +42,16 @@
 /* Se va hacia arriba: deja libre el sitio para lo siguiente. */
 .m-sale { --d: .35s; animation-name: m-sale; animation-timing-function: ease-in; }
 @keyframes m-sale { to { opacity: 0; transform: translateY(-80px); } }
+/* Se apaga y queda de fondo: lo descartado. */
+.m-apaga { animation-name: m-apaga; }
+@keyframes m-apaga { to { opacity: .22; } }
+/* Corre de lado sin desvanecerse; --x: desde dónde. Carruseles y paneos. */
+.m-corre { --x: 600px; animation-name: m-corre; animation-timing-function: cubic-bezier(.45, 0, .2, 1); }
+@keyframes m-corre { from { transform: translateX(var(--x)); } }
+/* Acercamiento lento y continuo: nada se queda congelado. --d igual a la duración de la escena. */
+.m-deriva { --d: 4s; animation-name: m-deriva; animation-timing-function: linear; }
+@keyframes m-deriva { to { transform: scale(1.05); } }
+/* Tacha un texto. Va en un hijo en línea, no en el que entra animado. */
+.m-tacha { position: relative; }
+.m-tacha::after { content: ""; position: absolute; left: -2%; right: -2%; top: 44%; height: .14em; background: currentColor; transform-origin: 0 50%; animation: m-tacha .3s var(--t) both ease-out; }
+@keyframes m-tacha { from { transform: scaleX(0); } }

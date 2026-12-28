@@ -57,9 +57,13 @@ try {
   cola.push(() => espera("video", reel(join(aqui, "ejemplo.mjs"), "--sin-voz"), 0, ""), () => espera("frase enredada", reel(guion("enredada", p(""), { voz: { proveedor: "google" } }, "¿Cuántas de estas pagan una de estas?"), "--fotos"), 1, "repite «estas»"),
     () => espera("subtitulo encima", conVoz("encima", p("") + `<svg width="600" height="1300" style="position:absolute;left:120px;top:0"></svg>`), 1, "subtítulo encima de svg"),
     () => espera("subtitulo limpio", conVoz("limpio", p("") + `<svg width="600" height="400" style="position:absolute;left:120px;top:800px"></svg>`, { subsY: 650 }), 0, ""),
+    () => { writeFileSync(join(dir, "ruido.mjs"), `export default { id: "ruido", escenas: [{ id: "x", dur: 1, html: ${JSON.stringify(p(""))}, efectos: [{ tipo: "bocina" }] }] }`); return espera("efecto desconocido", reel(join(dir, "ruido.mjs"), "--fotos", "--sin-voz"), 1, "Efecto desconocido"); },
+    () => { writeFileSync(join(dir, "sonoro.mjs"), `export default { id: "sonoro", escenas: [{ id: "x", dur: 1, html: ${JSON.stringify(p(""))}, efectos: [{ tipo: "pop", t: 0.3 }] }] }`); return espera("con efectos", reel(join(dir, "sonoro.mjs"), "--sin-voz"), 0, ""); },
     () => espera("sin voz", reel(guion("muda", p("")), "--fotos"), 1, "no tiene voz"));
   await Promise.all([1, 2, 3].map(async () => { while (cola.length) await cola.shift()(); }));
   await espera("portada repetida", reel(guion("otra", p("")), "--fotos", "--sin-voz", `--contra=${join(dir, "correcto")}`), 1, "REPITE");
+  const nivel = spawnSync("ffmpeg", ["-i", join(dir, "sonoro/9x16.mp4"), "-af", "volumedetect", "-f", "null", "-"], { encoding: "utf8" }).stderr.match(/max_volume: (-?[\d.]+|-inf)/)?.[1];
+  if (!(Number(nivel) > -30)) { mal++; console.log(`FALLA  los efectos no suenan (${nivel} dB)`); }
   if (!statSync(join(dir, "ejemplo/9x16.mp4")).size) throw new Error("video vacío");
 } finally {
   rmSync(dir, { recursive: true, force: true });

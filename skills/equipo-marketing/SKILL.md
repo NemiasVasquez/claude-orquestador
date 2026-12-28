@@ -19,6 +19,10 @@ Copia `plantillas/` a una carpeta de su repo (por ejemplo `marketing/equipo/`) y
 | `datos.*` | Programa de solo lectura que imprime los elementos reales con imagen y precio (cualquier lenguaje) |
 | `aprendizajes.md` | Reglas de lo que funciona; actualízalas con las métricas |
 
+Escenas que elige el guionista: `sola`, `duelo`, `trio`, `abanico`, `numero`, `cierre` y las animadas `comparador`, `carrusel`, `cuadricula`,
+`lista` (opciones que se tachan), `chat` y `lupa`. Cada una trae sus sonidos; las cifras salen siempre de los datos. Si tu tarjeta no mide
+640 × 881 px, dilo en `medidas` de `marca.mjs`.
+
 `repo` es relativo a `equipo.json`; `datos`, `secretos`, `montar`, `portadas` y `marca.archivo`, a la raíz del repo. `montar` son las
 carpetas que el motor puede leer: no incluyas las que tengan claves. En `secretos` va el comando que carga las variables (un guion propio,
 `["infisical", "run", "--"]`…); si ya están en el entorno, `["env"]`.
