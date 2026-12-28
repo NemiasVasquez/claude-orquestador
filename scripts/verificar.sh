@@ -28,6 +28,7 @@ paso "Sintaxis Node" node_ok
 PY=$(command -v python3 || command -v python); if [ -n "$PY" ] && "$PY" -c '' 2>/dev/null; then paso "Sintaxis Python" python_ok; else echo "omitido Sintaxis Python (no hay python)"; fi
 paso "Adaptadores de agentes" adaptadores_ok
 paso "Skills: frontmatter, enlaces y rutas" node scripts/verificar-skills.js
+paso "Motor de reels: cortes de voz" node --test skills/disenar-videos/scripts/reel/cortar.test.mjs
 paso "Equipo de marketing: plantillas" node --test skills/equipo-marketing/scripts/plantillas.test.mjs
 if [ -n "$PY" ]; then
   paso "Equipo de marketing: aprobación" "$PY" skills/equipo-marketing/scripts/equipo_test.py

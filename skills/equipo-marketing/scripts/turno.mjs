@@ -18,8 +18,8 @@ const MAX_PENDIENTES = 3, INTENTOS = 6
 const ESPIAS = ['big-pickle', 'deepseek-v4.1-flash-free', 'hy4-flash-free']
 const GUIONISTAS = ['big-pickle', 'deepseek-v4.1-flash-free', 'mimo-v2.6-flash-free']
 const REVISORES = ['deepseek-v4.1-flash-free', 'hy4-flash-free', 'big-pickle']
-// Cada modelo de voz tiene su cupo diario gratis: si se agota uno, el motor usa el siguiente.
-const VOCES = ['gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview', 'gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts']
+// Un solo modelo: cada uno suena distinto aunque la voz se llame igual. Cada reel gasta una petición de su cupo diario.
+const MODELO_VOZ = 'gemini-2.5-flash-preview-tts'
 // Los agentes leen páginas ajenas: van sin secretos, sin archivos y con salida solo a sus dominios (salida.mjs).
 const CAJA = ['run', '--rm', '-i', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--pids-limit', '512', '--cpus', '2']
 const CAJA_AGENTE = [...CAJA, '--network', 'equipo-agentes', '--memory', '1500m', '--user', 'pwuser', '-w', '/tmp',
@@ -160,7 +160,7 @@ ${hayPrecios ? '- Muestra al menos un precio en un "comparador" o en una escena 
       log('Video: voz, animación y control de zona segura')
       for (let k = 0; ; k++) {
         const { escenas } = construir(p, elementos, { marca, textos, fecha, variante: (Number(hoy.slice(-2)) + k) % VARIANTES })
-        writeFileSync(join(dir, 'guion.mjs'), `import { base, css } from ${JSON.stringify(pathToFileURL(join(cfg.repo, cfg.marca.archivo)).href)}\nexport default { ...base, css, id: 'listo', voz: { ...base.voz, proveedor: 'gemini', modelo: ${JSON.stringify(VOCES)} }, escenas: ${JSON.stringify(escenas)} }\n`)
+        writeFileSync(join(dir, 'guion.mjs'), `import { base, css } from ${JSON.stringify(pathToFileURL(join(cfg.repo, cfg.marca.archivo)).href)}\nexport default { ...base, css, id: 'listo', voz: { ...base.voz, proveedor: 'gemini', modelo: ${JSON.stringify(MODELO_VOZ)} }, escenas: ${JSON.stringify(escenas)} }\n`)
         try { await motor(); break } catch (e) {
           if (!e.message.includes('REPITE') || k === VARIANTES - 1) throw e
           log('  portada parecida a otra: pruebo otra composición')
