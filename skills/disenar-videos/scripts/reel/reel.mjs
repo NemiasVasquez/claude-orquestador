@@ -1,7 +1,7 @@
 // Reel animado: node reel.mjs <guion.mjs> <salida> [--fotos] [--zona=todas] [--musica=pista.mp3] [--contra=carpeta]
 // --contra: carpeta con los videos o piezas anteriores; si la portada repite la composición de una de las 9 últimas, no hay video.
 // Todo reel lleva voz (--sin-voz solo si la persona lo pide). Por defecto edge-tts (PYTHON = intérprete con ../guia/requisitos.txt);
-// con voz.proveedor "google", Gemini TTS con la sesión de gcloud. Se corre desde el proyecto (usa su Playwright) y necesita ffmpeg.
+// con voz.proveedor "google", Gemini TTS con la sesión de gcloud; con "gemini", la misma voz con GEMINI_API_KEY (servidores). Se corre desde el proyecto (usa su Playwright) y necesita ffmpeg.
 // El tiempo es virtual: cada cuadro fija el instante de todas las animaciones CSS, así que el resultado no depende del equipo.
 // Antes de codificar mide cada texto contra zonas.json: si la interfaz de la red lo taparía, no hay video.
 import { createHash } from "node:crypto";
@@ -47,8 +47,8 @@ for (const e of g.escenas) {
   if (r) throw new Error(`Escena "${e.id}": la frase repite «${r}» y suena enredada. Dilo con otras palabras (o pon \`repite: true\` si es a propósito): "${e.voz}"`);
 }
 const duracion = (f) => Number(correr("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]));
-const hash = (e) => createHash("sha1").update([VOZ.voz, VOZ.ritmo, ...(VOZ.proveedor === "google" ? [VOZ.modelo, VOZ.estilo, VOZ.tempo, e.tono] : []), e.voz].join("|")).digest("hex").slice(0, 16);
-if (VOZ.proveedor === "google") {
+const hash = (e) => createHash("sha1").update([VOZ.voz, VOZ.ritmo, ...(["google", "gemini"].includes(VOZ.proveedor) ? [VOZ.modelo, VOZ.estilo, VOZ.tempo, e.tono] : []), e.voz].join("|")).digest("hex").slice(0, 16);
+if (["google", "gemini"].includes(VOZ.proveedor)) {
   for (const e of g.escenas.filter((e) => e.voz)) await vozGoogle(e, join(salida, "voz", hash(e)));
 } else if (textos.length) {
   writeFileSync(join(salida, "voces.json"), JSON.stringify({ ...VOZ, textos }));
@@ -85,18 +85,14 @@ function repetida(frase) {
 async function vozGoogle(e, base) {
   if (existsSync(`${base}.json`)) return;
   mkdirSync(dirname(base), { recursive: true });
-  if (!VOZ.proyecto || !VOZ.modelo) throw new Error("voz con proveedor google necesita `modelo` y `proyecto`");
-  const token = spawnSync("gcloud auth print-access-token", { shell: true, encoding: "utf8" }).stdout?.trim();
-  if (!token) throw new Error("Sin sesión de Google: corre `gcloud auth login`");
+  const pedirAudio = VOZ.proveedor === "gemini" ? audioGemini() : audioGoogle();
   const esperado = e.voz.length / 13, crudo = `${base}.crudo.mp3`;
   for (let intento = 1; ; intento++) {
-    const j = await fetch("https://texttospeech.googleapis.com/v1/text:synthesize", {
-      method: "POST", signal: AbortSignal.timeout(60000),
-      headers: { Authorization: `Bearer ${token}`, "x-goog-user-project": VOZ.proyecto, "Content-Type": "application/json; charset=utf-8" },
-      body: JSON.stringify({ input: { prompt: `${VOZ.estilo ?? ""} ${e.tono ?? ""}`.trim(), text: e.voz }, voice: { languageCode: VOZ.idioma ?? "es-US", name: VOZ.voz, modelName: VOZ.modelo }, audioConfig: { audioEncoding: "MP3" } }),
-    }).then((r) => r.json()).catch((err) => ({ error: err })); // red caída o respuesta que no es JSON: se reintenta
+    const j = await pedirAudio(e).catch((err) => ({ error: err })); // red caída o respuesta que no es JSON: se reintenta
     if (j.audioContent) {
-      writeFileSync(crudo, Buffer.from(j.audioContent, "base64"));
+      const audio = Buffer.from(j.audioContent, "base64");
+      if (j.pcm) spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", "-", "-b:a", "192k", crudo], { input: audio });
+      else writeFileSync(crudo, audio);
       // A veces repite la frase o lee la indicación: se nota porque dura mucho más.
       if (duracion(crudo) <= esperado * 1.5 + 1) break;
     }
@@ -111,6 +107,35 @@ async function vozGoogle(e, base) {
   const segundos = duracion(`${base}.mp3`) / partes.reduce((s, p) => s + peso(p), 0);
   let t = 0;
   writeFileSync(`${base}.json`, JSON.stringify(partes.map((p) => { const ini = t; t += peso(p) * segundos; return [p, ini, t]; })));
+}
+
+function audioGoogle() {
+  if (!VOZ.proyecto || !VOZ.modelo) throw new Error("voz con proveedor google necesita `modelo` y `proyecto`");
+  const token = spawnSync("gcloud auth print-access-token", { shell: true, encoding: "utf8" }).stdout?.trim();
+  if (!token) throw new Error("Sin sesión de Google: corre `gcloud auth login`");
+  return (e) => fetch("https://texttospeech.googleapis.com/v1/text:synthesize", {
+    method: "POST", signal: AbortSignal.timeout(60000),
+    headers: { Authorization: `Bearer ${token}`, "x-goog-user-project": VOZ.proyecto, "Content-Type": "application/json; charset=utf-8" },
+    body: JSON.stringify({ input: { prompt: `${VOZ.estilo ?? ""} ${e.tono ?? ""}`.trim(), text: e.voz }, voice: { languageCode: VOZ.idioma ?? "es-US", name: VOZ.voz, modelName: VOZ.modelo }, audioConfig: { audioEncoding: "MP3" } }),
+  }).then((r) => r.json());
+}
+
+/** `modelo` puede ser una lista: cada modelo tiene su cupo diario y, si uno se agota, sigue el siguiente. */
+function audioGemini() {
+  const modelos = [VOZ.modelo].flat(), clave = process.env.GEMINI_API_KEY;
+  if (!clave || !modelos[0]) throw new Error("voz con proveedor gemini necesita `modelo` y la variable GEMINI_API_KEY");
+  return async (e) => {
+    let j;
+    for (const m of modelos) {
+      j = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+        method: "POST", signal: AbortSignal.timeout(60000), headers: { "x-goog-api-key": clave, "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: `${VOZ.estilo ?? ""} ${e.tono ?? ""}`.trim() + `\n\n${e.voz}` }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOZ.voz } } } } }),
+      }).then((r) => r.json());
+      const audio = j.candidates?.[0]?.content?.parts?.find((p) => p.inlineData)?.inlineData.data;
+      if (audio) return { audioContent: audio, pcm: true };
+    }
+    return { error: j.error ?? new Error("Gemini no devolvió audio") };
+  };
 }
 
 /** Volumen de la voz por cuadro (0 a 1): abre la boca del personaje. */
