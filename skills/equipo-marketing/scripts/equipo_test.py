@@ -44,6 +44,18 @@ class Pruebas(unittest.TestCase):
         self.assertEqual(self.enviado[0][1]["Idempotency-Key"], "equipo-mi-proyecto-r20261228")
         self.assertIn("ya está programado", self.e.descartar("r20261228"))
 
+    def test_una_historia_no_ocupa_el_dia(self):
+        previo, dia = equipo.pedir, self.e.siguiente_hueco(set(), datetime.now(timezone.utc)).isoformat()
+        def con(historia):
+            equipo.pedir = lambda u, datos=None, cabeceras=None, **k: previo(u, datos, cabeceras, **k) if datos else [{"programadaPara": dia, "destinos": [{"canal": "facebook", "historia": historia}]}]
+        con(True)
+        self.e.aprobar("r20261228")
+        self.assertEqual(self.enviado[-1][0]["programadaPara"], dia)
+        (self.e.carpeta("r20261228") / "aprobado").unlink()
+        con(False)
+        self.e.aprobar("r20261228")
+        self.assertNotEqual(self.enviado[-1][0]["programadaPara"], dia)
+
     def test_descartado_no_se_publica(self):
         self.e.descartar("r20261228")
         self.assertIn("ya estaba descartado", self.e.aprobar("r20261228"))
