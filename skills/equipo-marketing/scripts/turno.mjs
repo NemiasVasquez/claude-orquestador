@@ -129,7 +129,7 @@ Responde solo con un JSON, sin explicación:
 Reglas:
 - De 3 a 5 escenas. La primera usa "sola" (1 elemento), "duelo" (2 elementos, se rotulan A y B), "trio" (3, se rotulan A, B y C) o "abanico" (4 a 10). "numero" muestra una cifra grande con 1 a 10 elementos. La última es "cierre", sin elementos.
 - Fondos: ${Object.keys(marca.fondos).join(', ')}; cambia de uno a otro.
-- Titular: 1 a 3 líneas de hasta 16 caracteres ya con la cifra puesta; en "numero", una sola línea. El primero plantea la decisión y se entiende sin sonido.
+- Titular: 1 a 3 líneas de hasta 16 caracteres ya con la cifra puesta; en "numero", una sola línea. El primero plantea la decisión y se entiende sin sonido. Pregunta algo concreto ("¿Cuál vale más?", no "¿La A o la B?") y la primera escena no revela la respuesta, tampoco en la voz.
 - Voz: hasta 110 caracteres por escena y 170 en total (mínimo 90), frases cortas y completas, como habla la gente, sin repetir palabras dentro de una frase, sin leer el titular tal cual.
 - Nunca escribas dígitos ni precios: usa estos marcadores. ${marcadores(cfg.moneda)}
 ${hayPrecios ? '- Muestra al menos un precio en una escena "numero"; su titular dice de quién es la cifra ("La A") y no la repite.\n- Di que dos cosas cuestan lo mismo solo si la diferencia es menor a una unidad; si no, di cuál cuesta más.\n' : ''}${cfg.nombrarElementos === false ? '- No digas el nombre de ningún elemento ni de la colección: di "la primera", "la barata", "la A".\n' : ''}${(cfg.marca.reglas ?? []).map((r) => `- ${r}\n`).join('')}- No afirmes nada que no esté en datos.json.
@@ -147,7 +147,7 @@ ${hayPrecios ? '- Muestra al menos un precio en una escena "numero"; su titular 
       const texto = p.escenas.map((e, i) => `Escena ${i + 1}: se lee "${e.titular.join(' ')}"${e.numero ? ` y ${e.numero}` : ''}; elementos ${(e.elementos ?? []).join(', ') || 'ninguno'}; la voz dice "${r.escenas[i].voz}"`).join('\n')
 
       log('Revisor: datos, claridad y marca')
-      const v = await preguntar(REVISORES, `Eres revisor. Este es el guion de un reel de ${cfg.marca.nombre}; las cifras las calculó el sistema con datos.json y están bien: la voz las redondea a propósito, no lo objetes. En un duelo o trío los elementos se ven rotulados A, B y C en ese orden.\n\n${texto}\n\nCaption: ${r.caption}\n\nRecházalo solo si: afirma algo que datos.json no respalda; una frase no se entiende a la primera o suena forzada en ${cfg.marca.idioma}; tiene faltas; promete premios o ganancias; o no deja claro qué se le pregunta al público. Responde solo con JSON: {"aprobado":true|false,"motivos":["…"]}`, [join(dir, 'datos.json')], json)
+      const v = await preguntar(REVISORES, `Eres revisor. Este es el guion de un reel de ${cfg.marca.nombre}; las cifras las calculó el sistema con datos.json y están bien: la voz las redondea a propósito, no lo objetes. En un duelo o trío los elementos se ven rotulados A, B y C en ese orden.\n\n${texto}\n\nCaption: ${r.caption}\n\nRecházalo solo si: afirma algo que datos.json no respalda; una frase no se entiende a la primera o suena forzada en ${cfg.marca.idioma}; tiene faltas; promete premios o ganancias; no deja claro qué se le pregunta al público; o la primera escena ya da la respuesta. Responde solo con JSON: {"aprobado":true|false,"motivos":["…"]}`, [join(dir, 'datos.json')], json)
       if (v.aprobado !== true) throw new Error(`El revisor lo rechazó: ${(v.motivos ?? []).join('; ')}`)
 
       log('Video: voz, animación y control de zona segura')
