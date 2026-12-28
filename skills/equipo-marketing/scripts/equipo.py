@@ -69,7 +69,7 @@ class Equipo:
         permiso, filas = bool(en_ig), []
         lista = leer(f"{self.url}?cuenta={urllib.parse.quote(self.cuenta)}&limite=30", Authorization=f"Bearer {env.get('PUBLICADOR_TOKEN', '')}") or []
         for p in lista:
-            ids = [d for d in p.get("destinos", []) if d["canal"] in ("facebook", "instagram") and d["estado"] == "publicado"]
+            ids = [d for d in p.get("destinos", []) if d["canal"] in ("facebook", "instagram") and d["estado"] == "publicado" and not d.get("historia")]
             if not ids or len(filas) >= 12:
                 continue
             detalle = leer(f"{self.url}/{p['id']}", Authorization=f"Bearer {env.get('PUBLICADOR_TOKEN', '')}")
@@ -169,7 +169,8 @@ class Equipo:
             return f"{id_} ya estaba descartado."
         cab = {"Authorization": f"Bearer {self.entorno()['PUBLICADOR_TOKEN']}"}
         ocupados = {datetime.fromisoformat(p["programadaPara"].replace("Z", "+00:00")).astimezone(self.zona).date()
-                    for p in pedir(f"{self.url}?cuenta={urllib.parse.quote(self.cuenta)}&limite=100", cabeceras=cab) if p.get("programadaPara")}
+                    for p in pedir(f"{self.url}?cuenta={urllib.parse.quote(self.cuenta)}&limite=100", cabeceras=cab)
+                    if p.get("programadaPara") and not all(d.get("historia") for d in p.get("destinos") or [{}])}  # una historia no ocupa el día del reel
         fecha = self.siguiente_hueco(ocupados, datetime.now(timezone.utc))
         post = {**json.loads((d / "post.json").read_text(encoding="utf-8")), "programadaPara": fecha.isoformat()}
         try:
