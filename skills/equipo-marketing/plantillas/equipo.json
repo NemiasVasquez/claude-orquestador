@@ -1,0 +1,33 @@
+{
+  "proyecto": "mi-proyecto",
+  "repo": "../../..",
+  "hora": "01:00",
+  "zona": "America/Lima",
+  "secretos": ["scripts/con-secretos.sh"],
+  "datos": ["node", "marketing/equipo/datos.mjs"],
+  "montar": ["marketing"],
+  "portadas": "marketing/videos",
+  "nombrarElementos": true,
+  "prohibidas": ["gratis"],
+  "moneda": { "simbolo": "S/", "uno": "sol", "varios": "soles", "centimos": "céntimos" },
+  "marca": {
+    "nombre": "Mi Proyecto",
+    "descripcion": "qué es y dónde opera, en una frase",
+    "publico": "a quién le habla, en una frase",
+    "idioma": "español de Perú",
+    "archivo": "marketing/equipo/marca.mjs",
+    "bio": "Más en midominio.com (enlace en la bio).",
+    "hashtags": "#MiProyecto",
+    "descargo": "Precios referenciales al {fecha}.",
+    "reglas": ["Sin premios, sorteos ni promesas de ganancia."]
+  },
+  "publicador": {
+    "url": "http://127.0.0.1:3040",
+    "config": "~/publicador-config",
+    "cuenta": "miproyecto",
+    "carpeta": "turno-mi-proyecto",
+    "canales": ["facebook", "instagram", "tiktok"],
+    "hora": "18:00"
+  },
+  "telegram": { "token": "TELEGRAM_BOT_TOKEN", "grupo": "TELEGRAM_CHAT_ID", "aprobacion": "escucha" }
+}

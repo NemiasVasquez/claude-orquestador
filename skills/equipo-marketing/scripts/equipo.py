@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Parte del equipo de marketing que habla con el publicador, las métricas y el grupo de Telegram del proyecto.
+
+equipo.py <equipo.json> estado            métricas y propuestas sin responder (JSON); solo lee
+equipo.py <equipo.json> grupo [--saludar] comprueba el bot y el grupo designado; con --saludar escribe en él
+equipo.py <equipo.json> entregar <id>     manda el video al grupo para aprobar
+equipo.py <equipo.json> avisar <texto>    mensaje simple al grupo
+equipo.py <equipo.json> aprobar <id>      lo programa en el publicador, en el siguiente día libre
+equipo.py <equipo.json> descartar <id>
+equipo.py <equipo.json> escuchar          atiende las órdenes del grupo (telegram.aprobacion = escucha)
+
+Lo que habla con Telegram necesita en el entorno las dos variables que nombra equipo.json (telegram.token y telegram.grupo).
+"""
+import json, os, re, sys, urllib.error, urllib.parse, urllib.request, uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+NOMBRES = {"facebook": "Facebook", "instagram": "Instagram", "tiktok": "TikTok", "linkedin": "LinkedIn"}
+
+
+def pedir(url, datos=None, cabeceras=None, plazo=60):
+    with urllib.request.urlopen(urllib.request.Request(url, data=datos, headers=cabeceras or {}), timeout=plazo) as r:
+        return json.load(r)
+
+
+class Equipo:
+    def __init__(self, archivo):
+        self.cfg = json.loads(Path(archivo).read_text(encoding="utf-8"))
+        pub = self.cfg["publicador"]
+        self.zona, self.cuenta = ZoneInfo(self.cfg["zona"]), pub["cuenta"]
+        self.config = Path(pub["config"]).expanduser()
+        self.turno = self.config / "entrada" / pub["carpeta"]
+        self.url = pub.get("url", "http://127.0.0.1:3040") + "/v1/publicaciones"
+
+    def entorno(self):
+        out = {}
+        for linea in (self.config / ".env").read_text(encoding="utf-8").splitlines():
+            if "=" in linea and not linea.strip().startswith("#"):
+                k, v = linea.split("=", 1)
+                out[k.strip()] = v.strip().strip("\"'")
+        return out
+
+    def carpeta(self, id_):
+        if not re.fullmatch(r"r\d{8}", id_):
+            sys.exit("Ese identificador no es válido.")
+        d = self.turno / id_
+        if not (d / "post.json").is_file():
+            sys.exit(f"No encuentro la propuesta {id_}.")
+        return d
+
+    def metricas(self, env):
+        """Lo que el permiso del token deje leer: sin instagram_manage_insights no hay vistas de Instagram."""
+        cta = re.sub(r"\W", "_", self.cuenta).upper()
+
+        def grafo(ruta, **q):
+            try:
+                return pedir(f"https://graph.facebook.com/v26.0/{ruta}?{urllib.parse.urlencode({**q, 'access_token': env.get('META_PAGE_TOKEN_' + cta, '')})}", plazo=20)
+            except (OSError, ValueError):  # red caída, demora o respuesta rara: sin esa métrica, pero el turno sigue
+                return {}
+
+        ig, pagina, filas = env.get("IG_USER_ID_" + cta), env.get("META_PAGE_ID_" + cta), []
+        for m in grafo(f"{ig}/media", fields="id,caption,media_product_type,timestamp,like_count,comments_count", limit=12).get("data", []) if ig else []:
+            fila = {"texto": (m.get("caption") or "")[:70], "tipo": m.get("media_product_type"), "fecha": m.get("timestamp", "")[:10],
+                    "likes": m.get("like_count"), "comentarios": m.get("comments_count")}
+            for i in grafo(f"{m['id']}/insights", metric="views,reach,shares,saved").get("data", []):
+                fila[i["name"]] = i["values"][0]["value"]
+            filas.append(fila)
+        videos = grafo(f"{pagina}/videos", fields="views,created_time", limit=8).get("data", []) if pagina else []
+        return {"seguidores_instagram": grafo(ig, fields="followers_count").get("followers_count") if ig else None, "instagram": filas,
+                "facebook": [{"fecha": v["created_time"][:10], "vistas": v.get("views")} for v in videos]}
+
+    def estado(self):
+        pendientes = [d.name for d in sorted(self.turno.glob("r*"))
+                      if (d / "entregado").exists() and not (d / "aprobado").exists() and not (d / "descartado").exists()]
+        return {"pendientes": pendientes, "metricas": self.metricas(self.entorno())}
+
+    def grupo_id(self):
+        return os.environ[self.cfg["telegram"]["grupo"]]
+
+    def telegram(self, metodo, campos=None, video=None, plazo=60):
+        limite, cuerpo = uuid.uuid4().hex, b""
+        for k, v in (campos or {}).items():
+            cuerpo += f'--{limite}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+        if video:
+            cuerpo += f'--{limite}\r\nContent-Disposition: form-data; name="video"; filename="reel.mp4"\r\nContent-Type: video/mp4\r\n\r\n'.encode() + video.read_bytes() + b"\r\n"
+        cuerpo += f"--{limite}--\r\n".encode()
+        try:
+            return pedir(f"https://api.telegram.org/bot{os.environ[self.cfg['telegram']['token']]}/{metodo}", cuerpo if campos else None,
+                         {"Content-Type": f"multipart/form-data; boundary={limite}"} if campos else None, plazo)["result"]
+        except urllib.error.HTTPError as e:  # sin la URL: lleva el token
+            sys.exit(f"Telegram respondió {e.code}: {e.read().decode(errors='replace')[:200]}")
+
+    def decir(self, texto):
+        self.telegram("sendMessage", {"chat_id": self.grupo_id(), "text": texto[:4000]})
+
+    def grupo(self, saludar=False):
+        tg = self.cfg["telegram"]
+        chat = self.telegram("getChat", {"chat_id": self.grupo_id()})
+        if chat["type"] not in ("group", "supergroup"):
+            sys.exit(f"El chat designado no es un grupo (es {chat['type']}). Pon en {tg['grupo']} el id del grupo que aprueba.")
+        webhook = bool(self.telegram("getWebhookInfo").get("url"))
+        if webhook != (tg["aprobacion"] == "webhook"):
+            sys.exit("Este bot ya entrega sus mensajes a una app: usa telegram.aprobacion = webhook y reenvía /aprobar_ y /descartar_ a equipo.py."
+                     if webhook else "Este bot no tiene webhook: usa telegram.aprobacion = escucha.")
+        if saludar:
+            self.decir(f"Este grupo quedó designado para aprobar los reels de {self.cfg['marca']['nombre']}. Cada noche llegará una propuesta con sus "
+                       "órdenes /aprobar_… y /descartar_…. Nada se publica sin una respuesta desde aquí.")
+        return f"Grupo designado: {chat.get('title')} · bot @{self.telegram('getMe')['username']} · aprobación por {tg['aprobacion']}"
+
+    def entregar(self, id_):
+        d = self.carpeta(id_)
+        if (d / "entregado").exists():
+            return "Ya estaba entregado."
+        self.telegram("sendVideo", {"chat_id": self.grupo_id(), "caption": (d / "resumen.txt").read_text(encoding="utf-8")[:1000],
+                                    "supports_streaming": "true"}, d / "9x16.mp4", 180)
+        (d / "entregado").touch()
+        return f"Entregado {id_}."
+
+    def siguiente_hueco(self, ocupados, ahora):
+        h, m = map(int, self.cfg["publicador"]["hora"].split(":"))
+        dia = ahora.astimezone(self.zona).replace(hour=h, minute=m, second=0, microsecond=0)
+        while dia <= ahora + timedelta(minutes=15) or dia.date() in ocupados:
+            dia += timedelta(days=1)
+        return dia
+
+    def aprobar(self, id_):
+        d = self.carpeta(id_)
+        if (d / "aprobado").exists():
+            return f"{id_} ya estaba aprobado: sale el {(d / 'aprobado').read_text()}."
+        if (d / "descartado").exists():
+            return f"{id_} ya estaba descartado."
+        cab = {"Authorization": f"Bearer {self.entorno()['PUBLICADOR_TOKEN']}"}
+        ocupados = {datetime.fromisoformat(p["programadaPara"].replace("Z", "+00:00")).astimezone(self.zona).date()
+                    for p in pedir(f"{self.url}?cuenta={urllib.parse.quote(self.cuenta)}&limite=100", cabeceras=cab) if p.get("programadaPara")}
+        fecha = self.siguiente_hueco(ocupados, datetime.now(timezone.utc))
+        post = {**json.loads((d / "post.json").read_text(encoding="utf-8")), "programadaPara": fecha.isoformat()}
+        try:
+            # La clave evita publicarlo dos veces si la respuesta se pierde y se vuelve a aprobar.
+            pedir(self.url, json.dumps(post).encode(), {**cab, "Content-Type": "application/json", "Idempotency-Key": f"equipo-{self.cfg['proyecto']}-{id_}"})
+        except urllib.error.HTTPError as e:
+            sys.exit(f"El publicador lo rechazó ({e.code}): {e.read().decode(errors='replace')[:300]}")
+        cuando = fecha.strftime("%d/%m a las %H:%M")
+        (d / "aprobado").write_text(cuando)
+        canales = [x["canal"] for x in post.get("destinos", [])]
+        directos = " y ".join(NOMBRES.get(c, c) for c in canales if c != "tiktok")
+        return f"Aprobado {id_}: sale el {cuando}{' en ' + directos if directos else ''}." + (
+            " En TikTok te llega como borrador para publicarlo tú." if "tiktok" in canales else "")
+
+    def descartar(self, id_):
+        d = self.carpeta(id_)
+        if (d / "aprobado").exists():
+            return f"{id_} ya está programado; para detenerlo usa el panel del publicador."
+        (d / "descartado").touch()
+        return f"Descartado {id_}. No se publica."
+
+    def atender(self, mensaje):
+        """Respuesta a un mensaje, o None. Solo obedece al grupo designado."""
+        if str(mensaje.get("chat", {}).get("id")) != str(self.grupo_id()):
+            return None
+        orden = re.fullmatch(r"/(aprobar|descartar)_(r\d{8})(@\w+)?", (mensaje.get("text") or "").strip())
+        if not orden:
+            return None
+        try:
+            return getattr(self, orden[1])(orden[2])
+        except SystemExit as e:
+            return str(e)
+        except (OSError, ValueError, KeyError) as e:
+            return f"No se pudo {orden[1]} {orden[2]}: {type(e).__name__}. Vuelve a intentarlo."
+
+    def escuchar(self):
+        marca = Path.home() / "equipo-marketing/proyectos" / self.cfg["proyecto"] / "telegram.offset"
+        desde = int(marca.read_text()) if marca.exists() else 0
+        for u in self.telegram("getUpdates", {"offset": desde, "timeout": 45, "allowed_updates": '["message"]'}, plazo=60):
+            marca.parent.mkdir(parents=True, exist_ok=True)
+            marca.write_text(str(u["update_id"] + 1))
+            respuesta = self.atender(u.get("message") or {})
+            if respuesta:
+                self.decir(respuesta)
+
+
+def main(argv):
+    if len(argv) < 2:
+        sys.exit(__doc__)
+    e, accion, resto = Equipo(argv[0]), argv[1], argv[2:]
+    if accion == "estado":
+        print(json.dumps(e.estado(), ensure_ascii=False))
+    elif accion == "grupo":
+        print(e.grupo("--saludar" in resto))
+    elif accion == "avisar" and resto:
+        e.decir(resto[0])
+    elif accion == "escuchar":
+        e.escuchar()
+    elif accion in ("entregar", "aprobar", "descartar") and len(resto) == 1:
+        print(getattr(e, accion)(resto[0]))
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

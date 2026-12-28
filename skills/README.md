@@ -10,6 +10,7 @@ Cada carpeta de `skills/` es una skill de Claude Code. `instalar.sh` (o `scripts
 | [`crear-noticias`](crear-noticias/SKILL.md) | Noticias recientes y verificadas con fuentes oficiales, con SEO, para la web propia y redes (Facebook, Instagram, TikTok), con portada |
 | [`disenar-posts`](disenar-posts/SKILL.md) | Posts y anuncios para Facebook e Instagram: pin de Pinterest → línea gráfica → Figma → PNG + caption, con control para no repetir la estructura |
 | [`disenar-videos`](disenar-videos/SKILL.md) | Videos: guías con voz grabadas de la app real (zoom, cursor, subtítulos y capítulos) y reels verticales con un motor propio que rechaza textos tapados por la interfaz de TikTok, Reels o Shorts |
+| [`equipo-marketing`](equipo-marketing/SKILL.md) | Turno nocturno de agentes en el servidor de cada proyecto: métricas, tendencias, guion y reel con voz, que se aprueba desde el grupo de Telegram designado |
 
 ## Agregar una skill
 

@@ -1,0 +1,67 @@
+---
+name: equipo-marketing
+description: "Equipo de agentes de marketing orgánico que trabaja cada noche en el servidor de un proyecto. Revisa métricas y datos reales, busca tendencias, escribe y revisa el guion, crea un reel con voz y lo manda al grupo de Telegram designado, donde una persona lo aprueba o lo descarta; al aprobarlo se programa en Facebook, Instagram y TikTok. Usar cuando se pida un equipo de agentes de marketing, contenido automático diario, un turno nocturno, aprobar publicaciones por Telegram, o instalarlo, moverlo o repararlo en otro proyecto o servidor."
+---
+
+# Equipo de marketing
+
+El funcionamiento vive aquí y se actualiza solo; cada proyecto aporta su configuración, su marca y sus datos. Solo orgánico: no
+gasta en anuncios. **Nada se publica sin `/aprobar_…` desde el grupo designado.** Claude nunca aprueba por el usuario.
+
+## Qué pone cada proyecto
+
+Copia `plantillas/` a una carpeta de su repo (por ejemplo `marketing/equipo/`) y llena:
+
+| Archivo | Contiene |
+|---|---|
+| `equipo.json` | Hora y zona, comando de secretos, moneda, marca, publicador y **nombres** de las variables de Telegram. Nunca claves |
+| `marca.mjs` | Colores, fuentes, tarjeta de cada elemento y cierre |
+| `datos.*` | Programa de solo lectura que imprime los elementos reales con imagen y precio (cualquier lenguaje) |
+| `aprendizajes.md` | Reglas de lo que funciona; actualízalas con las métricas |
+
+`repo` es relativo a `equipo.json`; `datos`, `secretos`, `montar`, `portadas` y `marca.archivo`, a la raíz del repo. `montar` son las
+carpetas que el motor puede leer: no incluyas las que tengan claves. En `secretos` va el comando que carga las variables (un guion propio,
+`["infisical", "run", "--"]`…); si ya están en el entorno, `["env"]`.
+
+## Requisitos del servidor
+
+Linux con Docker 28 o superior, Node 22, Python 3.9, `git`, `cron` y `flock`, unos 5 GB de disco y 4 GB de memoria libres. Además, un
+publicador que atienda `/v1/publicaciones` con su `.env` (`PUBLICADOR_TOKEN` y, para las métricas, `META_PAGE_TOKEN_<CUENTA>`,
+`META_PAGE_ID_<CUENTA>` e `IG_USER_ID_<CUENTA>`). Tres secretos: `GEMINI_API_KEY` (voz) y los dos de Telegram.
+
+## Grupo de Telegram que aprueba
+
+1. El usuario crea el bot con @BotFather y lo agrega al grupo. Guarda el token y el id del grupo en su gestor de secretos.
+2. `telegram.token` y `telegram.grupo` llevan los nombres de esas variables. Cada proyecto usa su propio grupo.
+3. `telegram.aprobacion`:
+   - `escucha`: el bot es solo para esto; el servidor atiende las órdenes, sin abrir ningún puerto.
+   - `webhook`: una app ya recibe los mensajes del bot. Esa app comprueba que vengan del grupo designado y ejecuta
+     `equipo.py <equipo.json> aprobar|descartar <id>`, sin shell y con el id validado (`r` y 8 dígitos).
+
+Cualquier miembro del grupo puede aprobar: agrega solo a quienes deban decidir.
+
+## Instalar
+
+```bash
+git clone https://github.com/NemiasVasquez/claude-orquestador.git ~/equipo-marketing/orquestador
+E=~/equipo-marketing/orquestador/skills/equipo-marketing/scripts
+bash $E/instalar.sh <repo>/marketing/equipo/equipo.json            # comprueba el grupo y programa el turno
+node $E/turno.mjs <repo>/marketing/equipo/equipo.json --sin-entregar   # ensayo: crea el reel y no lo manda
+```
+
+Con `--saludar`, el instalador escribe en el grupo que quedó designado; pídele permiso al usuario antes. Si el chat no es un grupo o el bot
+no coincide con el modo de aprobación, se detiene y no programa nada.
+
+Cada noche, antes del turno, trae la última versión del orquestador. Varios proyectos en un servidor hacen fila. Para quitar uno, borra de
+`crontab -e` las líneas que terminan en `# equipo de marketing: <proyecto>`.
+
+## Revisar
+
+- Registro y reel de cada noche: `~/equipo-marketing/proyectos/<proyecto>/` (`turno.log`, `preparacion.log`, `rAAAAMMDD/`).
+- Con 3 propuestas sin responder no crea otra. Si algo falla, avisa en el grupo.
+- «Free usage limit reached» en el registro: se agotó el cupo gratis de ese modelo y pasa al siguiente. No intentes rodearlo.
+
+## Seguridad
+
+Los agentes leen páginas ajenas, así que corren en un contenedor sin secretos ni archivos, con salida solo a los dominios de
+`scripts/salida.mjs`. No pueden escribir cifras: salen de los datos con marcadores, y un segundo agente revisa el guion.
