@@ -145,7 +145,7 @@ const ANIMADAS = {
       efectos: items.map((_, i) => ({ tipo: 'mensaje', t: 0.15 + i * 0.65 }))
     }
   },
-  /** Una lupa recorre una zona del elemento: arriba, centro o abajo. */
+  /** Una lupa recorre una zona del elemento (ZONAS). */
   lupa({ marca, cs, tinta, primera, zona }) {
     const punto = Object.hasOwn(ZONAS, zona) ? ZONAS[zona] : falla(`"lupa" necesita "zona": ${Object.keys(ZONAS).join(', ')}`)
     const [w, h] = cuadro(marca), D = 440, Z = 1.35
@@ -157,7 +157,7 @@ const ANIMADAS = {
     }
   }
 }
-const ZONAS = { arriba: [0.4, 0.18], centro: [0.5, 0.42], abajo: [0.24, 0.93] }
+const ZONAS = { arriba: [0.4, 0.18], centro: [0.5, 0.42], abajo: [0.24, 0.93], 'abajo-derecha': [0.74, 0.91] }
 // Textos cortos de lista y chat: [campo, mínimo, máximo, letras].
 const TEXTOS = { lista: ['opciones', 3, 4, 22], chat: ['mensajes', 2, 3, 32] }
 
