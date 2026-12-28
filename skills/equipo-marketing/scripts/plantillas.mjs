@@ -182,6 +182,7 @@ export function construir(p, elementos, { marca, textos, fecha, variante = 0 }) 
     if (!lineas.length || lineas.length > 3 || lineas.some((l) => !l || l.length > 16)) falla(`escena ${i + 1}: el titular lleva de 1 a 3 líneas de hasta 16 caracteres`)
     if (!e.voz || e.voz.length > 110) falla(`escena ${i + 1}: falta la voz o pasa de 110 caracteres`)
     if (ANIMADAS[e.plantilla] && lineas.length > 2) falla(`en "${e.plantilla}" el titular lleva 1 o 2 líneas`)
+    if (e.plantilla === 'comparador' && lineas.some((l) => /\d/.test(l))) falla('en "comparador" el titular va sin cifras: los dos precios ya salen sobre los elementos')
     const [campo, min, max, letrasMax] = TEXTOS[e.plantilla] ?? [], items = campo && (e[campo] ?? []).map((s) => resolver(s, elementos).trim())
     if (campo && (items.length < min || items.length > max || items.some((s) => !s || s.length > letrasMax))) falla(`"${e.plantilla}" lleva "${campo}": de ${min} a ${max} textos de hasta ${letrasMax} caracteres`)
     let html, efectos = []
