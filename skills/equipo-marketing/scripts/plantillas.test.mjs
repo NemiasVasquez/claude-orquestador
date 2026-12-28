@@ -68,7 +68,7 @@ test('cada composición coloca todos los elementos', () => {
 
 const muchos = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`E${i + 1}`, { nombre: 'x', valor: i + 1, archivo: 'a.webp' }])), ids = Object.keys(muchos)
 const animadas = {
-  comparador: { elementos: ['E1', 'E2'] }, carrusel: { elementos: ids }, cuadricula: { elementos: ids.slice(0, 6), elige: 'E3' }, lupa: { elementos: ['E1'], zona: 'abajo' },
+  comparador: { elementos: ['E2', 'E3'] }, carrusel: { elementos: ids }, cuadricula: { elementos: ids.slice(0, 6), elige: 'E3' }, lupa: { elementos: ['E1'], zona: 'abajo' },
   lista: { elementos: [], opciones: ['La primera', 'La barata', 'La que queda'] }, chat: { elementos: ['E1'], mensajes: ['¿Me la cambias?', 'Depende, ¿por cuál?'] }
 }
 const con = (plantilla, extra) => { const p = bueno(); p.escenas.splice(1, 0, { plantilla, fondo: 'claro', titular: ['Mira esto'], voz: 'Mira.', ...animadas[plantilla], ...extra }); return p }
@@ -84,4 +84,10 @@ test('las escenas animadas se arman, suenan y dibujan todos sus elementos', () =
 test('las escenas animadas rechazan lo que no pueden mostrar', () => {
   for (const [plantilla, extra] of [['comparador', { elementos: ['E1', 'E1'] }], ['cuadricula', { elige: 'E8' }], ['cuadricula', { elige: 'E99' }], ['lupa', { zona: 'constructor' }], ['lista', { opciones: ['Una', 'Dos'] }], ['lista', { opciones: ['A', 'B', 'Vale 80 soles'] }], ['chat', { mensajes: ['<img src=x>', 'b'] }], ['chat', { mensajes: undefined }], ['carrusel', { titular: ['a', 'b', 'c'] }]])
     assert.throws(() => construir(con(plantilla, extra), muchos, opciones), Error, plantilla)
+})
+test('no repite en "numero" un precio que ya mostró el comparador', () => {
+  assert.throws(() => construir(con('comparador', { elementos: ['E1', 'E2'] }), muchos, opciones), /ya muestra ese precio/)
+})
+test('dos precios dichos en la misma frase no cuentan como palabra repetida', () => {
+  assert.deepEqual(construir(bueno(), el, opciones).escenas.map((e) => e.repite), [false, true, false])
 })
