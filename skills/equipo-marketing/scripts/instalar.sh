@@ -20,7 +20,8 @@ principal() {
   { read -r proyecto; read -r repo; read -r minuto_hora; read -r aprobacion; read -r secretos; } <<<"$campos"
   mkdir -p "$base/proyectos/$proyecto"
 
-  docker build -q -t equipo-marketing "$aqui" >/dev/null
+  # Sin provenance: lleva la fecha y cambiaría el identificador de la imagen en cada construcción.
+  docker build -q --provenance=false -t equipo-marketing "$aqui" >/dev/null
   docker network inspect equipo-agentes >/dev/null 2>&1 || docker network create --internal -o com.docker.network.bridge.gateway_mode_ipv4=isolated equipo-agentes >/dev/null
   # Solo se rehace si cambió la imagen: otro proyecto puede estar en pleno turno.
   imagen=$(docker image inspect -f '{{.Id}}' equipo-marketing)
