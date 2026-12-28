@@ -20,7 +20,7 @@ class Pruebas(unittest.TestCase):
         self.e = equipo.Equipo(Path(tmp.name, "equipo.json"))
         d = self.e.turno / "r20261228"
         d.mkdir(parents=True)
-        (d / "post.json").write_text('{"cuenta": "miproyecto", "destinos": [{"canal": "facebook"}, {"canal": "tiktok"}]}')
+        (d / "post.json").write_text('{"cuenta": "miproyecto", "destinos": [{"canal": "facebook"}, {"canal": "tiktok"}, {"canal": "youtube"}]}')
         os.environ.update(TELEGRAM_BOT_TOKEN="t", TELEGRAM_CHAT_ID="-100123")
         self.enviado = []
 
@@ -38,7 +38,7 @@ class Pruebas(unittest.TestCase):
         self.assertEqual(self.e.siguiente_hueco(set(), datetime(2026, 12, 28, 23, tzinfo=timezone.utc)).day, 29)
 
     def test_aprobar_una_sola_vez(self):
-        self.assertRegex(self.e.aprobar("r20261228"), "Aprobado .* en Facebook. En TikTok")
+        self.assertRegex(self.e.aprobar("r20261228"), "Aprobado .* en Facebook y YouTube. En TikTok")
         self.assertIn("ya estaba", self.e.aprobar("r20261228"))
         self.assertEqual(len(self.enviado), 1)
         self.assertEqual(self.enviado[0][1]["Idempotency-Key"], "equipo-mi-proyecto-r20261228")

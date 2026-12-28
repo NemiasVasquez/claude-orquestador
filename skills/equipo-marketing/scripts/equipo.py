@@ -16,7 +16,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-NOMBRES = {"facebook": "Facebook", "instagram": "Instagram", "tiktok": "TikTok", "linkedin": "LinkedIn"}
+NOMBRES = {"facebook": "Facebook", "instagram": "Instagram", "tiktok": "TikTok", "youtube": "YouTube", "linkedin": "LinkedIn"}
 
 
 def pedir(url, datos=None, cabeceras=None, plazo=60):
@@ -180,7 +180,8 @@ class Equipo:
         cuando = fecha.strftime("%d/%m a las %H:%M")
         (d / "aprobado").write_text(cuando)
         canales = [x["canal"] for x in post.get("destinos", [])]
-        directos = " y ".join(NOMBRES.get(c, c) for c in canales if c != "tiktok")
+        nombres = [NOMBRES.get(c, c) for c in canales if c != "tiktok"]
+        directos = " y ".join(filter(None, [", ".join(nombres[:-1]), *nombres[-1:]]))
         return f"Aprobado {id_}: sale el {cuando}{' en ' + directos if directos else ''}." + (
             " En TikTok te llega como borrador para publicarlo tú." if "tiktok" in canales else "")
 
