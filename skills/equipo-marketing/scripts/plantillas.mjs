@@ -220,12 +220,21 @@ export function construir(p, elementos, { marca, textos, fecha, variante = 0 }) 
 /** Lo que se lee en pantalla además del titular, para el revisor. */
 export const enPantalla = (e) => [e.numero, ...(e.opciones ?? []).map((o, i, a) => (i < a.length - 1 ? `${o} (tachada)` : o)), ...(e.mensajes ?? []), e.zona && `lupa en la zona ${e.zona}`, e.elige && `queda resaltado ${e.elige}`, e.plantilla === 'comparador' && 'los dos precios; se apaga el más barato', e.plantilla === 'carrusel' && 'pasan todos y se detiene en el último'].filter(Boolean).join(' · ')
 
-/** Publicación para el publicador; la fecha la pone `equipo.py aprobar`. Solo Facebook admite un enlace que se pueda tocar. */
+/** Título de YouTube: la primera frase, cortada en una palabra si pasa de 100 caracteres. */
+export function tituloYoutube(caption) {
+  const frase = caption.match(/^.+?[.?!](?=\s|$)/s)?.[0] ?? caption
+  return frase.length <= 100 ? frase.replace(/\.$/, '') : `${frase.slice(0, 99).replace(/[\s,;:.]+\S*$/, '')}…`
+}
+
+/** Publicación para el publicador; la fecha la pone `equipo.py aprobar`. Facebook y YouTube llevan el enlace; en las demás, la bio. */
 export function publicacion(id, caption, { cfg, coleccion, fecha }) {
   const pie = [[coleccion.hashtags, cfg.marca.hashtags].filter(Boolean).join(' '), (cfg.marca.descargo ?? '').replaceAll('{fecha}', fecha)].filter(Boolean).join('\n\n')
-  const url = new URL(coleccion.url)
-  for (const [k, v] of Object.entries({ source: 'facebook', medium: 'social', campaign: 'organico_equipo', content: id })) url.searchParams.set(`utm_${k}`, v)
-  const textos = { facebook: `${caption}\n\nMíralo aquí: ${url}\n\n${pie}` }
+  const enlace = (source) => {
+    const url = new URL(coleccion.url)
+    for (const [k, v] of Object.entries({ source, medium: 'social', campaign: 'organico_equipo', content: id })) url.searchParams.set(`utm_${k}`, v)
+    return `${caption}\n\nMíralo aquí: ${url}\n\n${pie}`
+  }
+  const textos = { facebook: enlace('facebook'), youtube: `${tituloYoutube(caption)}\n\n${enlace('youtube')}` } // en YouTube la primera línea es el título
   return {
     cuenta: cfg.publicador.cuenta, medios: [{ archivo: `${cfg.publicador.carpeta}/${id}/9x16.mp4`, tipo: 'video' }],
     destinos: cfg.publicador.canales.map((canal) => ({ canal, texto: textos[canal] ?? `${caption}\n\n${cfg.marca.bio}\n\n${pie}` }))

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import * as marca from '../plantillas/marca.mjs'
 import { TIPOS } from '../../disenar-videos/scripts/reel/efectos.mjs'
-import { construir, crearTextos, marcadores, publicacion, VARIANTES } from './plantillas.mjs'
+import { construir, crearTextos, marcadores, publicacion, tituloYoutube, VARIANTES } from './plantillas.mjs'
 
 const cfg = JSON.parse(readFileSync(new URL('../plantillas/equipo.json', import.meta.url)))
 const textos = crearTextos({ ...cfg, nombrarElementos: false }), opciones = { marca, textos, fecha: '27/12/2026' }
@@ -43,12 +43,18 @@ test('rechaza estructuras que la plantilla no admite', () => {
     const p = bueno(); romper(p); assert.throws(() => construir(p, el, opciones), Error, String(romper))
   }
 })
-test('la publicación apunta al video, con enlace medido solo en Facebook', () => {
+test('la publicación apunta al video, con enlace medido en Facebook y YouTube', () => {
   const p = publicacion('r20261228', 'Hola', { cfg, coleccion: { url: 'https://midominio.com/a?b=1', hashtags: '#A' }, fecha: '27/12/2026' })
   assert.equal(p.medios[0].archivo, 'turno-mi-proyecto/r20261228/9x16.mp4')
   assert.match(p.destinos[0].texto, /a\?b=1&utm_source=facebook.*utm_content=r20261228/)
   assert.match(p.destinos[1].texto, /enlace en la bio[^]*#A #MiProyecto[^]*al 27\/12\/2026/)
   assert.doesNotMatch(p.destinos[1].texto, /utm_/)
+  assert.match(p.destinos.find((d) => d.canal === 'youtube').texto, /^Hola\n\nHola\n\n.*utm_source=youtube/)
+})
+test('el título de YouTube es la primera frase y cabe en 100 caracteres', () => {
+  assert.equal(tituloYoutube('Una vale S/ 0.93 y la otra S/ 77.34. ¿Cuál tienes?'), 'Una vale S/ 0.93 y la otra S/ 77.34')
+  const largo = tituloYoutube('Tres dragones de la misma expansión: el de más ataque es el más barato y el que tiene cero es el más caro. ¿Cuál?')
+  assert.ok(largo.length <= 100 && /\S…$/.test(largo), largo)
 })
 test('cada elemento conserva su letra', () => {
   const p = bueno(), tres = { ...el, E3: { nombre: 'x', valor: 5, archivo: 'c.webp' } }
