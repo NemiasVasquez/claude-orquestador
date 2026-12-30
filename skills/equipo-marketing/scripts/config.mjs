@@ -13,7 +13,7 @@ export function leerConfig(archivo) {
   if (!/^[a-z0-9-]+$/.test(cfg.proyecto)) throw new Error('proyecto: solo minúsculas, números y guiones')
   if (!/^[\w-]+$/.test(cfg.publicador.carpeta)) throw new Error('publicador.carpeta: un solo nombre de carpeta')
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(cfg.hora)) throw new Error('hora: HH:MM')
-  if (!['webhook', 'escucha'].includes(cfg.telegram.aprobacion)) throw new Error('telegram.aprobacion: webhook o escucha')
+  if (!['webhook', 'escucha', 'panel'].includes(cfg.telegram.aprobacion)) throw new Error('telegram.aprobacion: webhook, escucha o panel')
   const repo = resolve(dirname(ruta), cfg.repo)
   if (!existsSync(join(repo, cfg.marca.archivo))) throw new Error(`no existe marca.archivo: ${cfg.marca.archivo}`)
   return { ...cfg, ruta, carpeta: dirname(ruta), repo, trabajo: join(homedir(), 'equipo-marketing/proyectos', cfg.proyecto) }
