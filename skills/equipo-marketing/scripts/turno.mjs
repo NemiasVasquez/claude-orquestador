@@ -8,7 +8,8 @@ import { basename, dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { leerConfig } from './config.mjs'
 import { anotarNoche, leerPanel } from './panel.mjs'
-import { construir, crearTextos, enPantalla, marcadores, paraModelo, publicacion, VARIANTES, veCifras } from './plantillas.mjs'
+import { CSS_VIVO, vestir } from './vivo.mjs'
+import { construir, crearTextos, enPantalla, exigirValioso, marcadores, paraModelo, publicacion, VARIANTES, veCifras } from './plantillas.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url)), SKILLS = join(AQUI, '../..')
 const archivo = process.argv.slice(2).find((a) => !a.startsWith('--'))
@@ -48,6 +49,7 @@ function correr([cmd, ...args], segundos = 120, corta, env = {}) {
 }
 const equipo = (...args) => ['python3', join(AQUI, 'equipo.py'), cfg.ruta, ...args]
 const conSecretos = (args, segundos) => correr([...cfg.secretos, ...args], segundos)
+let biblioteca = null // carpeta de la biblioteca de iPool23, si el token de este proyecto la abrió esta noche
 let panel = null // lo que el proyecto puso en el panel del publicador
 const uso = { entrada: 0, salida: 0 } // tokens cobrados a la clave de Claude del proyecto
 /** Con la clave de Gemini del proyecto si puso una; si no, con la del servidor. */
@@ -56,9 +58,20 @@ const conGemini = (args, segundos) => (panel?.gemini ? correr(args, segundos, un
 const conTelegram = () => cfg.telegram.aprobacion !== 'panel' || Boolean(panel?.telegram)
 const vozGoogle = () => cfg.voz === 'google' && !panel?.gemini
 
+/** Trae la biblioteca con el token de este proyecto: el del panel o el que nombra `biblioteca` en equipo.json. Los agentes nunca lo ven. */
+async function traerBiblioteca() {
+  const con = panel?.biblioteca ? ['env'] : cfg.biblioteca
+  if (!con) return null
+  // Una carpeta por proyecto: nadie usa lo que abrió el token de otro.
+  const env = { BIBLIOTECA_CARPETA: join(TRABAJO, 'biblioteca'), ...(panel?.biblioteca ? { IPOOL23_TOKEN: panel.biblioteca } : {}) }
+  try {
+    return (await correr([...con, 'python3', join(SKILLS, 'disenar-videos/scripts/biblioteca.py'), 'traer', 'videos-empresa-top'], 200, undefined, env)).trim().split('\n').at(-1)
+  } catch (e) { log(`  sin la biblioteca de iPool23, sigo con el motor propio: ${e.message.split('\n').at(-1).slice(0, 160)}`); return null }
+}
+
 /** Motor de reels en su contenedor: ve solo lo que necesita y recibe un único secreto, la clave de la voz. */
 function motor() {
-  const ver = [...(cfg.montar ?? [dirname(cfg.marca.archivo)]).map((d) => join(cfg.repo, d)), SKILLS]
+  const ver = [...(biblioteca ? [biblioteca] : []), ...(cfg.montar ?? [dirname(cfg.marca.archivo)]).map((d) => join(cfg.repo, d)), SKILLS]
   return conGemini(['docker', ...CAJA, '--memory', '4g', '--security-opt', 'label=disable', '--user', `${process.getuid()}:${process.getgid()}`,
     ...ver.flatMap((d) => ['-v', `${d}:${d}:ro`]), '-v', `${TRABAJO}:${TRABAJO}`, '-w', '/motor', '-e', 'HOME=/tmp', '-e', vozGoogle() ? 'GOOGLE_VOZ_CUENTA_B64' : 'GEMINI_API_KEY', 'equipo-marketing',
     'timeout', '840', 'node', join(SKILLS, 'disenar-videos/scripts/reel/reel.mjs'), join(dir, 'guion.mjs'), dir, `--contra=${portadas()}`], 900)
@@ -120,7 +133,9 @@ async function turno() {
   if (entregarlo && panel && !panel.activo) return log('Desactivado en el panel del publicador.')
   if (existsSync(join(dir, 'entregado'))) return log(`${id} ya se entregó hoy.`)
   rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true })
-  const marca = await import(pathToFileURL(join(cfg.repo, cfg.marca.archivo)).href), textos = crearTextos(cfg)
+  biblioteca = await traerBiblioteca()
+  const deMarca = await import(pathToFileURL(join(cfg.repo, cfg.marca.archivo)).href), textos = crearTextos(cfg)
+  let marca = { ...deMarca, vivo: Boolean(biblioteca) }
 
   log('Analista: métricas y datos del proyecto')
   const estado = JSON.parse(await correr(equipo('estado')))
@@ -164,14 +179,14 @@ Reglas:
 - Escenas animadas; usa al menos una y elige la que cuente mejor la idea. Su titular lleva 1 o 2 líneas:
 ${hayPrecios ? '  - "comparador": 2 elementos con precios distintos; muestra ambos precios y apaga el barato; su titular va sin cifras. Va después de la apertura, porque revela la respuesta.\n' : ''}  - "carrusel": 4 a 8 elementos que pasan de largo; se detiene en el último.
   - "cuadricula": 4 a 8 elementos a la vez; con "elige":"E3" los demás se apagan (no lo uses en la apertura si revela la respuesta).
-  - "lista": "opciones":["…","…","…"], 3 o 4 textos de hasta 22 caracteres; se tachan todos menos el último. 0 o 1 elemento.
-  - "chat": "mensajes":["…","…"], 2 o 3 mensajes de hasta 32 caracteres que se responden, como un cambio entre dos personas. 0 o 1 elemento.
+  - "lista": "opciones":["…","…","…"], 3 o 4 textos de hasta 22 caracteres; se tachan todos menos el último. 1 elemento.
+  - "chat": "mensajes":["…","…"], 2 o 3 mensajes de hasta 32 caracteres que se responden, como un cambio entre dos personas. 1 elemento.
   - "lupa": 1 elemento y "zona":"arriba", "centro", "abajo" o "abajo-derecha"; acerca esa parte. No describas detalles que no estén en datos.json.
 - Fondos: ${Object.keys(marca.fondos).join(', ')}; cambia de uno a otro.
 - Titular: 1 a 3 líneas de hasta 16 caracteres ya con la cifra puesta; en "numero", una sola línea. El primero plantea la decisión y se entiende sin sonido. Pregunta algo concreto ("¿Cuál vale más?", no "¿La A o la B?") y la primera escena no revela la respuesta, tampoco en la voz.
 - Voz: hasta 110 caracteres por escena y 170 en total (mínimo 90), frases cortas y completas, como habla la gente, sin repetir palabras dentro de una frase, sin leer el titular tal cual. Habla simple: sin metáforas ("joyas pesadas") ni muletillas ("nomás", "pues").
 - Cada escena aporta algo nuevo: no muestres ni digas dos veces el mismo precio, y al terminar se aprende algo o se decide algo.
-- Nunca escribas dígitos ni precios: usa estos marcadores. ${marcadores(cfg.moneda)}
+${hayPrecios ? '- Muestra al menos uno de los 3 elementos de más valor.\n' : ''}- Nunca escribas dígitos ni precios: usa estos marcadores. ${marcadores(cfg.moneda)}
 ${hayPrecios ? '- Muestra al menos un precio en un "comparador" o en una escena "numero"; el titular de "numero" dice de quién es la cifra ("La A") y no la repite.\n- Di que dos cosas cuestan lo mismo solo si la diferencia es menor a una unidad; si no, di cuál cuesta más.\n' : ''}${cfg.nombrarElementos === false ? '- No digas el nombre de ningún elemento ni de la colección: di "la primera", "la barata", "la A".\n' : '- Llama a cada elemento por su nombre; "A", "B" y "C" son solo los de la apertura.\n'}- La voz no cuenta lo que hace la animación ("se apaga", "se tacha").
 ${(cfg.marca.reglas ?? []).map((r) => `- ${r}\n`).join('')}- No afirmes nada que no esté en datos.json.
 - Caption: 60 a 400 caracteres, con una pregunta que se responda con una palabra; sin enlaces ni hashtags (se agregan solos).
@@ -185,6 +200,7 @@ ${(cfg.marca.reglas ?? []).map((r) => `- ${r}\n`).join('')}- No afirmes nada que
       p = await preguntar(GUIONISTAS, encargo + (error ? `\n\nTu propuesta anterior fue:\n${JSON.stringify({ ...p, aprendizaje: undefined, por_que: undefined })}\nSe rechazó por esto; corrígelo:\n${error}` : ''), ficheros, (t, modelo) => { quien = modelo; return json(t) })
       if (!veCifras(quien)) delete p.aprendizaje // no las vio: sería inventado
       r = construir(p, elementos, { marca, textos, fecha })
+      exigirValioso(p, elementos)
       if (veCifras(quien) && estado.metricas.publicados.length && !(typeof p.aprendizaje === 'string' && p.aprendizaje.trim().length >= 30 && /\d/.test(p.aprendizaje))) throw new Error('"aprendizaje" debe decir la fecha de un video de "publicados", su cifra y qué cambias')
       writeFileSync(join(dir, 'propuesta.json'), JSON.stringify(p, null, 1))
       const texto = p.escenas.map((e, i) => `Escena ${i + 1}: se lee "${e.titular.join(' ')}"${enPantalla(e) ? ` y ${enPantalla(e)}` : ''}; elementos ${(e.elementos ?? []).join(', ') || 'ninguno'}; la voz dice "${r.escenas[i].voz}"`).join('\n')
@@ -195,9 +211,14 @@ ${(cfg.marca.reglas ?? []).map((r) => `- ${r}\n`).join('')}- No afirmes nada que
 
       log('Video: voz, animación y control de zona segura')
       for (let k = 0; ; k++) {
-        const { escenas } = construir(p, elementos, { marca, textos, fecha, variante: (Number(hoy.slice(-2)) + k) % VARIANTES })
-        writeFileSync(join(dir, 'guion.mjs'), `import { base, css } from ${JSON.stringify(pathToFileURL(join(cfg.repo, cfg.marca.archivo)).href)}\nexport default { ...base, css, id: 'listo', voz: ${vozGoogle() ? 'base.voz' : `{ ...base.voz, proveedor: 'gemini', modelo: ${JSON.stringify(MODELO_VOZ)} }`}, escenas: ${JSON.stringify(escenas)} }\n`)
+        const dia = Number(hoy.slice(-2)), hechas = construir(p, elementos, { marca, textos, fecha, variante: (dia + k) % VARIANTES }).escenas
+        const v = marca.vivo ? vestir(hechas, p.escenas.map((e) => e.plantilla), { carpeta: biblioteca, dia, principal: marca.principal ?? Object.values(marca.fondos)[1][0], letra: marca.base.fuentes[0].familia }) : { escenas: hechas }
+        writeFileSync(join(dir, 'guion.mjs'), `import { base, css } from ${JSON.stringify(pathToFileURL(join(cfg.repo, cfg.marca.archivo)).href)}\nexport default { ...base, css: css + ${JSON.stringify(marca.vivo ? CSS_VIVO : '')}, id: 'listo', voz: ${vozGoogle() ? 'base.voz' : `{ ...base.voz, proveedor: 'gemini', modelo: ${JSON.stringify(MODELO_VOZ)} }`}, escenas: ${JSON.stringify(v.escenas)}${v.biblioteca ? `, biblioteca: ${JSON.stringify(v.biblioteca)}` : ''} }\n`)
         try { await motor(); break } catch (e) {
+          if (marca.vivo && /biblioteca|La página falló|sonido\.py|is not (defined|a function)/.test(e.message)) {
+            log(`  la biblioteca no sirvió, sigo con el motor propio: ${e.message.split('\n').at(-1).slice(0, 160)}`)
+            marca = { ...marca, vivo: false }; continue
+          }
           if (!e.message.includes('REPITE') || k === VARIANTES - 1) throw e
           log('  portada parecida a otra: pruebo otra composición')
         }

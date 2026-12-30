@@ -1,5 +1,6 @@
 // Reel animado: node reel.mjs <guion.mjs> <salida> [--fotos] [--zona=todas] [--musica=pista.mp3] [--contra=carpeta]
 // --contra: carpeta con los videos o piezas anteriores; si la portada repite la composición de una de las 9 últimas, no hay video.
+// `biblioteca` en el guion suma los componentes, la música y los efectos de iPool23 (biblioteca.mjs); cada escena los dibuja en `lienzo` y `frente`.
 // Todo reel lleva voz (--sin-voz solo si la persona lo pide). Por defecto edge-tts (PYTHON = intérprete con ../guia/requisitos.txt);
 // con voz.proveedor "google", Gemini TTS con la sesión de gcloud o, en un servidor, con GOOGLE_VOZ_CUENTA_B64; con "gemini", GEMINI_API_KEY (suena más grave). Se corre desde el proyecto (usa su Playwright) y necesita ffmpeg.
 // El tiempo es virtual: cada cuadro fija el instante de todas las animaciones CSS, así que el resultado no depende del equipo.
@@ -14,6 +15,7 @@ import { cortar } from "./cortar.mjs";
 import { tokenDeCuenta } from "./cuenta-google.mjs";
 import { tono } from "./tono.mjs";
 import { pista as pistaEfectos } from "./efectos.mjs";
+import { guionesBiblioteca, ordenSonido } from "./biblioteca.mjs";
 
 const W = 1080, FPS = 30, CRUCE = 0.3, PAGINAS = 4;
 const aqui = dirname(fileURLToPath(import.meta.url));
@@ -29,7 +31,7 @@ if (!Number.isInteger(H) || H % 2) throw new Error("`alto` debe ser un entero pa
 const zonas = JSON.parse(readFileSync(join(aqui, "zonas.json"), "utf8"));
 const zona = H === 1920 ? zonas[opcion("zona") ?? "todas"] : { arriba: 60, abajo: 60, izquierda: 60, derecha: 60 };
 if (!zona) throw new Error(`Zona desconocida. Hay: ${Object.keys(zonas).join(", ")}`);
-const musica = opcion("musica") && resolve(opcion("musica"));
+let musica = opcion("musica") && resolve(opcion("musica"));
 if (musica && !existsSync(musica)) throw new Error(`No existe ${musica}`);
 const contra = opcion("contra") && resolve(opcion("contra"));
 if (contra && !existsSync(contra)) throw new Error(`No existe ${contra}`);
@@ -70,12 +72,21 @@ const escenas = g.escenas.map((e) => {
   }
   const dur = Math.max(e.dur ?? 0, voz ? 0.15 + voz.palabras.at(-1)[2] + 0.25 : 0);
   if (!dur) throw new Error(`La escena "${e.id}" necesita dur o voz`);
-  const s = { id: e.id, html: e.html, fondo: e.fondo ?? "#000", transicion: e.transicion ?? "corte", voz, efectos: e.efectos ?? [], ini: t, dur: Math.round(dur * FPS) / FPS };
+  const s = { id: e.id, html: e.html, fondo: e.fondo ?? "#000", transicion: e.transicion ?? "corte", voz, efectos: e.efectos ?? [], lienzo: e.lienzo, frente: e.frente, ini: t, dur: Math.round(dur * FPS) / FPS };
   t = Math.round((t + s.dur) * FPS) / FPS;
   return s;
 });
 const total = t;
-const sonidos = pistaEfectos(escenas.flatMap((e) => e.efectos.map((x) => ({ ...x, t: e.ini + (x.t ?? 0) }))), total);
+const efectos = escenas.flatMap((e) => e.efectos.map((x) => ({ ...x, t: e.ini + (x.t ?? 0) })));
+// g.biblioteca: componentes, música y efectos de la biblioteca privada (biblioteca.mjs). Sin ella, los efectos se generan aquí.
+const B = g.biblioteca && { ...g.biblioteca, carpeta: resolve(g.biblioteca.carpeta) };
+const pedidoSonido = B?.musica && join(salida, "sonido.json");
+if (pedidoSonido) {
+  writeFileSync(pedidoSonido, JSON.stringify({ carpeta: B.carpeta, salida, dur: total, musica: B.musica, desde: B.desde ?? 0, efectos }));
+  correr(process.env.PYTHON ?? "python", ordenSonido(pedidoSonido));
+  musica ||= join(salida, "musica.wav");
+}
+const sonidos = pedidoSonido ? null : pistaEfectos(efectos, total);
 
 /** Primera palabra que se dice dos veces en la misma escena («de estas… una de estas»), sin contar el plural. */
 function repetida(frase) {
@@ -196,6 +207,7 @@ for (const [, ruta] of g.escenas.map((e) => e.html).join("").matchAll(/data-clip
 
 // 3. Página
 const fuentes = (g.fuentes ?? []).map((f) => `@font-face{font-family:"${f.familia}";font-weight:${f.peso ?? 400};src:url("${pathToFileURL(resolve(carpetaGuion, f.archivo)).href}")}`).join("\n");
+const lienzo = (frente) => `<canvas class="lienzo" data-fondo data-decorativo data-frente="${frente}" width="${W}" height="${H}"></canvas>`;
 const html = `<!doctype html><meta charset="utf-8"><base href="${pathToFileURL(carpetaGuion).href}/"><style>
 *{box-sizing:border-box;margin:0}body{width:${W}px;height:${H}px;overflow:hidden;background:#000}
 .escena{position:absolute;inset:0;overflow:hidden;visibility:hidden}
@@ -203,18 +215,19 @@ const html = `<!doctype html><meta charset="utf-8"><base href="${pathToFileURL(c
 .subs p{display:inline-block;white-space:nowrap;font:inherit;background:#09090b;border-radius:16px;padding:8px 24px}
 .subs p:empty{display:none}
 .subs b{color:#ffd23f;font-weight:inherit}
+.lienzo{position:absolute;inset:0;pointer-events:none}.lienzo[data-frente="1"]{mix-blend-mode:screen}
 .mascara{position:absolute;z-index:999;background:rgba(255,0,60,.35);display:none}
 ${fuentes}
 ${readFileSync(join(aqui, "movimiento.css"), "utf8")}
 ${g.css ?? ""}</style>
-${escenas.map((e, i) => `<section class="escena" id="${e.id}" style="z-index:${i};background:${e.fondo}">${e.html}</section>`).join("\n")}
+${escenas.map((e, i) => `<section class="escena" id="${e.id}" style="z-index:${i};background:${e.fondo}">${e.lienzo ? lienzo(0) : ""}${e.html}${e.frente ? lienzo(1) : ""}</section>`).join("\n")}
 <div class="subs"></div>
 ${[[0, 0, W, zona.arriba], [0, H - zona.abajo, W, zona.abajo], [0, 0, zona.izquierda, H], [W - zona.derecha, 0, zona.derecha, H],
   ...(zona.botones ? [[W - zona.botones.derecha, zona.botones.desdeY, zona.botones.derecha, H]] : [])]
   .map(([x, y, w, h]) => `<i class="mascara" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></i>`).join("")}`;
 // Personaje de la marca: { archivo, funcion }, una función sin imports que recibe { boca, parpadeo, ... } y devuelve SVG.
 const personaje = g.personaje && `<script>window.personaje=(()=>{${readFileSync(resolve(carpetaGuion, g.personaje.archivo), "utf8").replace(/^export /gm, "")};return ${g.personaje.funcion}})()</script>`;
-writeFileSync(join(salida, "reel.html"), html + (personaje ?? ""));
+writeFileSync(join(salida, "reel.html"), html + (personaje ?? "") + (B ? guionesBiblioteca(B, escenas) : ""));
 
 function enPagina({ escenas, zona, clips, CRUCE, W, H, FPS }) {
   const secciones = [...document.querySelectorAll(".escena")];
@@ -274,6 +287,12 @@ function enPagina({ escenas, zona, clips, CRUCE, W, H, FPS }) {
       const alto = 1 + 0.02 * Math.sin(x * 6) + 0.05 * boca;
       el.firstElementChild.style.cssText = `display:block;transform-origin:50% 100%;transform:translateY(${6 * Math.sin(x * 4)}px) scale(${2 - alto},${alto})`;
       firma.push(x);
+    }
+    for (const c of document.querySelectorAll("canvas.lienzo")) {
+      const j = secciones.indexOf(c.closest(".escena"));
+      if (j !== i && !(cruza && j === i - 1)) continue;
+      window.pintar(c, j, Number(c.dataset.frente), instante(j));
+      firma.push(t);
     }
     const voz = local - 0.15;
     const grupo = grupos[i].findLast((g) => voz >= g[0][1]) ?? [];
@@ -370,9 +389,13 @@ const navegador = await chromium.launch({ args: ["--allow-file-access-from-files
 const rotos = new Set();
 async function abrir() {
   const p = await navegador.newPage({ viewport: { width: W, height: H } });
+  const errores = [];
   p.on("requestfailed", (r) => rotos.add(r.url()));
+  p.on("pageerror", (e) => errores.push(e.message));
   await p.goto(pathToFileURL(join(salida, "reel.html")).href);
   await p.evaluate(() => Promise.all([...document.fonts].map((f) => f.load().catch(() => {}))));
+  if (B) await p.evaluate(() => window.cargarBiblioteca?.());
+  if (errores.length) throw new Error(`La página falló: ${errores[0]}`);
   await p.evaluate(enPagina, { escenas, zona, clips, CRUCE, W, H, FPS });
   if (rotos.size) throw new Error(`No cargó: ${[...rotos].join(", ")}`);
   return p;
@@ -471,7 +494,7 @@ async function codificar() {
   const conSonido = join(salida, "efectos.wav");
   if (sonidos) writeFileSync(conSonido, sonidos);
   // Los efectos entran como una voz más, a menor volumen; la música se agacha con ambos.
-  const voces = [...escenas.filter((e) => e.voz).map((e) => ({ archivo: e.voz.mp3, ms: Math.round((e.ini + 0.15) * 1000), vol: 1 })), ...(sonidos ? [{ archivo: conSonido, ms: 0, vol: 0.45 }] : [])];
+  const voces = [...escenas.filter((e) => e.voz).map((e) => ({ archivo: e.voz.mp3, ms: Math.round((e.ini + 0.15) * 1000), vol: 1 })), ...(sonidos || pedidoSonido ? [{ archivo: conSonido, ms: 0, vol: pedidoSonido ? 0.9 : 0.45 }] : [])];
   const entradas = ["-i", mudo, ...voces.flatMap((e) => ["-i", e.archivo]), ...(musica ? ["-stream_loop", "-1", "-i", musica] : [])];
   const formato = "aresample=48000,aformat=channel_layouts=stereo";
   const cierre = `loudnorm=I=-14:TP=-1.5,aresample=48000,apad,atrim=0:${total}[a]`;
@@ -483,7 +506,7 @@ async function codificar() {
     : voces.length ? `${vocesMezcla};[voz]${cierre}` : musica ? `${pista},${cierre}` : `anullsrc=r=48000:cl=stereo,atrim=0:${total}[a]`;
   correr("ffmpeg", ["-v", "error", "-y", ...entradas, "-filter_complex", filtro, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-t", String(total), "-movflags", "+faststart", final]);
   rmSync(mudo);
-  rmSync(conSonido, { force: true });
+  for (const f of [conSonido, join(salida, "musica.wav"), join(salida, "sonido.json")]) rmSync(f, { force: true });
 
   const datos = JSON.parse(correr("ffprobe", ["-v", "error", "-show_entries", "stream=codec_name,width,height,r_frame_rate:format=duration", "-of", "json", final]));
   const [v, a] = datos.streams;

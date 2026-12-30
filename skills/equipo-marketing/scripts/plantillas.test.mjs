@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import * as marca from '../plantillas/marca.mjs'
 import { TIPOS } from '../../disenar-videos/scripts/reel/efectos.mjs'
-import { construir, crearTextos, marcadores, paraModelo, publicacion, tituloYoutube, VARIANTES } from './plantillas.mjs'
+import { vestir } from './vivo.mjs'
+import { construir, crearTextos, marcadores, exigirValioso, paraModelo, publicacion, tituloYoutube, VARIANTES } from './plantillas.mjs'
 
 const cfg = JSON.parse(readFileSync(new URL('../plantillas/equipo.json', import.meta.url)))
 const textos = crearTextos({ ...cfg, nombrarElementos: false }), opciones = { marca, textos, fecha: '27/12/2026' }
@@ -81,7 +82,7 @@ test('cada composición coloca todos los elementos', () => {
 const muchos = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`E${i + 1}`, { nombre: 'x', valor: i + 1, archivo: 'a.webp' }])), ids = Object.keys(muchos)
 const animadas = {
   comparador: { elementos: ['E2', 'E3'] }, carrusel: { elementos: ids }, cuadricula: { elementos: ids.slice(0, 6), elige: 'E3' }, lupa: { elementos: ['E1'], zona: 'abajo' },
-  lista: { elementos: [], opciones: ['La primera', 'La barata', 'La que queda'] }, chat: { elementos: ['E1'], mensajes: ['¿Me la cambias?', 'Depende, ¿por cuál?'] }
+  lista: { elementos: ['E1'], opciones: ['La primera', 'La barata', 'La que queda'] }, chat: { elementos: ['E1'], mensajes: ['¿Me la cambias?', 'Depende, ¿por cuál?'] }
 }
 const con = (plantilla, extra) => { const p = bueno(); p.escenas.splice(1, 0, { plantilla, fondo: 'claro', titular: ['Mira esto'], voz: 'Mira.', ...animadas[plantilla], ...extra }); return p }
 test('las escenas animadas se arman, suenan y dibujan todos sus elementos', () => {
@@ -108,4 +109,18 @@ test('las cifras de las redes no llegan a los modelos que pueden usarlas para me
   const todos = ['/x/datos.json', '/x/metricas.json', '/x/dosier.md', '/x/aprendizajes.md']
   for (const m of ['big-pickle', 'mimo-v2.6-flash-free', 'gemini']) assert.deepEqual(paraModelo(m, todos), ['/x/datos.json', '/x/dosier.md'])
   for (const m of ['claude', 'deepseek-v4.1-flash-free', 'hy4-flash-free']) assert.deepEqual(paraModelo(m, todos), todos)
+})
+
+test('algún elemento del reel está entre los más valiosos', () => {
+  const e = { E1: { valor: 1 }, E2: { valor: 9 }, E3: { valor: 8 }, E4: { valor: 7 } }
+  assert.throws(() => exigirValioso({ escenas: [{ elementos: ['E1'] }, {}] }, e), /más valor/)
+  exigirValioso({ escenas: [{ elementos: ['E1', 'E4'] }] }, e)
+  exigirValioso({ escenas: [{ elementos: ['E1'] }] }, { E1: {} }) // sin precios no aplica
+})
+
+test('en vivo, cada escena lleva fondo animado y las cartas no se cortan', () => {
+  const vivo = { ...marca, vivo: true }, r = construir(bueno(), el, { ...opciones, marca: vivo })
+  const v = vestir(r.escenas, bueno().escenas.map((e) => e.plantilla), { carpeta: '/bib', principal: '#f59e0b', letra: 'X' })
+  assert.ok(v.escenas.every((e) => e.lienzo.includes('grano(')) && v.escenas[0].html.includes('m-flota') && v.biblioteca.musica)
+  for (const e of v.escenas) new Function(e.lienzo + e.frente)
 })
