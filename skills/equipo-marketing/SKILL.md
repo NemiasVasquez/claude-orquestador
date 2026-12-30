@@ -39,6 +39,8 @@ hay, `META_PAGE_TOKEN_<CUENTA>`, `META_PAGE_ID_<CUENTA>` e `IG_USER_ID_<CUENTA>`
 
 **Modelos:** el equipo escribe con los modelos gratuitos de OpenCode, que comparten un cupo por servidor. Si se agota, el guionista y el
 revisor siguen con Gemini (`GEMINI_API_KEY`, opcional) y esa noche no hay dosier de tendencias. Los ensayos gastan el mismo cupo.
+Las cifras de las redes (`metricas.json` y `aprendizajes.md`) solo van a modelos que no guardan ni entrenan con lo que reciben: «Big
+Pickle», MiMo y Gemini gratuito escriben sin ellas, y esa noche no hay «Qué aprendió». Al cambiar de modelo, revisa su política y `MEJORAN`.
 
 **Voz:** con `"voz": "google"` en `equipo.json` el turno usa la misma voz que los videos hechos a mano (la de `marca.archivo`). Necesita
 `GOOGLE_VOZ_CUENTA_B64`: la clave JSON, en base64, de una cuenta de servicio cuyo rol solo tenga `aiplatform.endpoints.predict` y
