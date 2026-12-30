@@ -73,7 +73,12 @@ test('cada composición coloca todos los elementos', () => {
   const muchos = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`E${i + 1}`, { nombre: 'x', valor: i + 1, archivo: 'a.webp' }]))
   for (const [plantilla, n] of [['sola', 1], ['duelo', 2], ['trio', 3], ['abanico', 4], ['abanico', 10]]) for (let variante = 0; variante < VARIANTES; variante++) {
     const p = bueno(); Object.assign(p.escenas[0], { plantilla, elementos: Object.keys(muchos).slice(0, n) })
-    const { html } = construir(p, muchos, { ...opciones, variante }).escenas[0]
+    const tarjeta = (c, o) => {
+      const g = Math.abs(o.giro) * Math.PI / 180, sobra = (640 * o.zoom * (Math.cos(g) - 1) + 881 * o.zoom * Math.sin(g)) / 2
+      if (o.zoom > 0.3) assert.ok(o.x - sobra >= 0 && o.x + 640 * o.zoom + sobra <= 1080, `${plantilla} ${n}, variante ${variante}: carta cortada`)
+      return marca.tarjeta(c, o)
+    }
+    const { html } = construir(p, muchos, { ...opciones, marca: { ...marca, tarjeta }, variante }).escenas[0]
     assert.equal(html.match(/<img/g).length, n)
     assert.doesNotMatch(html, /undefined|NaN/)
   }

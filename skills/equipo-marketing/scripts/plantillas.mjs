@@ -68,8 +68,8 @@ const SITIOS = {
 const enFila = (n, v) => Array.from({ length: n }, (_, i) => {
   const lado = i - (n - 1) / 2, porFila = Math.ceil(n / 2)
   if (v === 1) return [60 + (i % porFila) * (960 / porFila), 840 + Math.floor(i / porFila) * 460, Math.min(0.5, 1.55 / porFila), i % 2 ? 3 : -3]
-  if (v === 2) return [-40 + (i * 760) / (n - 1), 830 + (i * 420) / (n - 1), 0.55, -8]
-  return [-20 + (i * 800) / (n - 1), 880 + Math.abs(lado) * 9, 0.42, lado * 4]
+  if (v === 2) return [45 + (i * 635) / (n - 1), 830 + (i * 420) / (n - 1), 0.55, -8]
+  return [30 + (i * 785) / (n - 1), 880 + Math.abs(lado) * 9, 0.36, (lado * 12) / (n - 1)]
 })
 
 /** entra: clase de entrada; la primera escena no lleva, porque el cuadro 0 es la portada. */
