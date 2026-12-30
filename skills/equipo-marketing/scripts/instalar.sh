@@ -5,19 +5,17 @@
 # Va dentro de una función: el git pull puede cambiar este archivo mientras corre.
 set -euo pipefail
 principal() {
-  local cfg aqui base=$HOME/equipo-marketing campos proyecto repo minuto_hora aprobacion secretos marca imagen con_secretos
+  local cfg aqui base=$HOME/equipo-marketing campos proyecto repo aprobacion secretos marca imagen con_secretos
   cfg=$(realpath "${1:?Uso: instalar.sh <equipo.json> [--saludar]}")
   aqui=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
   git -C "$aqui" pull -q --ff-only || echo "Aviso: no se pudo actualizar el orquestador; sigo con la versión actual."
-  # Lee la configuración ya comprobada; la hora del proyecto se pasa a la del servidor (cada noche se recalcula).
+  # Lee la configuración ya comprobada.
   campos=$(cd "$aqui" && node --input-type=module -e '
     import { leerConfig } from "./config.mjs"
-    const c = leerConfig(process.argv[1]), [h, m] = c.hora.split(":").map(Number)
-    const local = (z) => { const d = new Date(); d.setSeconds(0, 0); return new Date(d.toLocaleString("en-US", z ? { timeZone: z } : {})) }
-    const t = ((h * 60 + m + Math.round((local() - local(c.zona)) / 60000)) % 1440 + 1440) % 1440
-    console.log([c.proyecto, c.repo, `${t % 60} ${Math.floor(t / 60)}`, c.telegram.aprobacion].join("\n"))
+    const c = leerConfig(process.argv[1])
+    console.log([c.proyecto, c.repo, c.telegram.aprobacion].join("\n"))
     console.log(c.secretos.map((s) => "\x27" + s.replaceAll("\x27", "\x27\\\x27\x27") + "\x27").join(" "))' "$cfg")
-  { read -r proyecto; read -r repo; read -r minuto_hora; read -r aprobacion; read -r secretos; } <<<"$campos"
+  { read -r proyecto; read -r repo; read -r aprobacion; read -r secretos; } <<<"$campos"
   mkdir -p "$base/proyectos/$proyecto"
 
   # Sin provenance: lleva la fecha y cambiaría el identificador de la imagen en cada construcción.
@@ -39,7 +37,8 @@ principal() {
   # Los proyectos comparten el candado: sus turnos hacen fila en vez de pelear por la memoria del servidor.
   marca="# equipo de marketing: $proyecto"
   { crontab -l 2>/dev/null | grep -v -- "$marca\$" || true
-    echo "$minuto_hora * * * flock -w 14400 $base/turno.lock sh -c 'bash $aqui/instalar.sh $cfg >$base/proyectos/$proyecto/preparacion.log 2>&1; $(command -v node) $aqui/turno.mjs $cfg >/dev/null 2>&1' $marca"
+    # toca.mjs dice si es la hora (la del panel del publicador o la de equipo.json) y si el proyecto está activo.
+    echo "*/15 * * * * $(command -v node) $aqui/toca.mjs $cfg >/dev/null 2>&1 && flock -w 14400 $base/turno.lock sh -c 'bash $aqui/instalar.sh $cfg >$base/proyectos/$proyecto/preparacion.log 2>&1; $(command -v node) $aqui/turno.mjs $cfg >/dev/null 2>&1' $marca"
     if [ "$aprobacion" = escucha ]; then
       echo "* * * * * cd $repo && flock -n $base/proyectos/$proyecto/escucha.lock $secretos python3 $aqui/equipo.py $cfg escuchar >$base/proyectos/$proyecto/escucha.log 2>&1 $marca"
     fi; } | crontab -

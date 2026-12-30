@@ -7,6 +7,7 @@ import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { leerConfig } from './config.mjs'
+import { anotarNoche, leerPanel } from './panel.mjs'
 import { construir, crearTextos, enPantalla, marcadores, publicacion, VARIANTES } from './plantillas.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url)), SKILLS = join(AQUI, '../..')
@@ -35,9 +36,9 @@ const log = (m) => {
 }
 
 /** Corre un programa con plazo, desde el repo del proyecto, y devuelve lo que imprime. */
-function correr([cmd, ...args], segundos = 120, corta) {
+function correr([cmd, ...args], segundos = 120, corta, env = {}) {
   return new Promise((ok, mal) => {
-    const p = spawn(cmd, args, { cwd: cfg.repo, stdio: ['ignore', 'pipe', 'pipe'] })
+    const p = spawn(cmd, args, { cwd: cfg.repo, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...env } })
     let sale = '', err = ''
     const reloj = setTimeout(() => { p.kill('SIGKILL'); mal(new Error(`${cmd}: sin respuesta en ${segundos} s`)) }, segundos * 1000)
     p.stdout.on('data', (d) => { sale += d }); p.stderr.on('data', (d) => { err += d; if (corta?.test(err)) p.kill() })
@@ -47,12 +48,17 @@ function correr([cmd, ...args], segundos = 120, corta) {
 }
 const equipo = (...args) => ['python3', join(AQUI, 'equipo.py'), cfg.ruta, ...args]
 const conSecretos = (args, segundos) => correr([...cfg.secretos, ...args], segundos)
+let panel = null // lo que el proyecto puso en el panel del publicador
+const uso = { entrada: 0, salida: 0 } // tokens cobrados a la clave de Claude del proyecto
+/** Con la clave de Gemini del proyecto si puso una; si no, con la del servidor. */
+const conGemini = (args, segundos) => (panel?.gemini ? correr(args, segundos, undefined, { GEMINI_API_KEY: panel.gemini }) : conSecretos(args, segundos))
+const vozGoogle = () => cfg.voz === 'google' && !panel?.gemini
 
 /** Motor de reels en su contenedor: ve solo lo que necesita y recibe un único secreto, la clave de la voz. */
 function motor() {
   const ver = [...(cfg.montar ?? [dirname(cfg.marca.archivo)]).map((d) => join(cfg.repo, d)), SKILLS]
-  return conSecretos(['docker', ...CAJA, '--memory', '4g', '--security-opt', 'label=disable', '--user', `${process.getuid()}:${process.getgid()}`,
-    ...ver.flatMap((d) => ['-v', `${d}:${d}:ro`]), '-v', `${TRABAJO}:${TRABAJO}`, '-w', '/motor', '-e', 'HOME=/tmp', '-e', cfg.voz === 'google' ? 'GOOGLE_VOZ_CUENTA_B64' : 'GEMINI_API_KEY', 'equipo-marketing',
+  return conGemini(['docker', ...CAJA, '--memory', '4g', '--security-opt', 'label=disable', '--user', `${process.getuid()}:${process.getgid()}`,
+    ...ver.flatMap((d) => ['-v', `${d}:${d}:ro`]), '-v', `${TRABAJO}:${TRABAJO}`, '-w', '/motor', '-e', 'HOME=/tmp', '-e', vozGoogle() ? 'GOOGLE_VOZ_CUENTA_B64' : 'GEMINI_API_KEY', 'equipo-marketing',
     'timeout', '840', 'node', join(SKILLS, 'disenar-videos/scripts/reel/reel.mjs'), join(dir, 'guion.mjs'), dir, `--contra=${portadas()}`], 900)
 }
 
@@ -64,13 +70,19 @@ let sinCupo = false
 async function preguntar(modelos, encargo, archivos, valida = (t) => t) {
   const todo = [encargo, ...archivos.filter((f) => existsSync(f)).map((f) => `--- ${basename(f)} ---\n${readFileSync(f, 'utf8')}`)].join('\n\n')
   let ultimo
-  for (const modelo of modelos) {
-    if (sinCupo && modelo !== 'gemini') { ultimo ??= new Error('OpenCode sin cupo gratuito'); continue }
+  for (const modelo of panel?.claude ? ['claude', ...modelos] : modelos) {
+    if (sinCupo && !['claude', 'gemini'].includes(modelo)) { ultimo ??= new Error('OpenCode sin cupo gratuito'); continue }
     try {
+      const f = join(dir, 'encargo.txt')
+      writeFileSync(f, todo)
+      if (modelo === 'claude') {
+        const r = JSON.parse(await correr(['docker', ...CAJA, '--memory', '1g', '--security-opt', 'label=disable', '--user', `${process.getuid()}:${process.getgid()}`, '-v', `${f}:/encargo.txt:ro`, '-e', 'ANTHROPIC_API_KEY',
+          'equipo-marketing', 'timeout', '300', 'node', '/motor/claude.mjs', '/encargo.txt', ...(modelos === ESPIAS ? ['--buscar'] : [])], 330, undefined, { ANTHROPIC_API_KEY: panel.claude }))
+        uso.entrada += r.entrada; uso.salida += r.salida
+        return valida(r.texto)
+      }
       if (modelo === 'gemini') {
-        const f = join(dir, 'encargo.txt')
-        writeFileSync(f, todo)
-        return valida((await conSecretos(['node', join(AQUI, 'gemini.mjs'), f], 230)).trim())
+        return valida((await conGemini(['node', join(AQUI, 'gemini.mjs'), f], 230)).trim())
       }
       const sale = await correr(['docker', ...CAJA_AGENTE, 'opencode', 'run', '--print-logs', '--log-level', 'ERROR', '-m', `opencode/${modelo}`, '--format', 'json', todo], 330, SIN_CUPO)
       const eventos = sale.split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l))
@@ -78,7 +90,7 @@ async function preguntar(modelos, encargo, archivos, valida = (t) => t) {
       const t = eventos.filter((e) => e.type === 'text').map((e) => e.part.text).join('\n').trim()
       if (!t) throw new Error(fallo ? JSON.stringify(fallo.error).slice(0, 200) : 'respuesta vacía')
       return valida(t)
-    } catch (e) { sinCupo ||= SIN_CUPO.test(e.message); ultimo = e; log(`  ${modelo} no sirvió: ${sinCupo && modelo !== 'gemini' ? 'se acabó el cupo gratuito de OpenCode' : e.message.split('\n').at(-1).slice(0, 160)}`) }
+    } catch (e) { sinCupo ||= modelo !== 'claude' && SIN_CUPO.test(e.message); ultimo = e; log(`  ${modelo} no sirvió: ${sinCupo && !['claude', 'gemini'].includes(modelo) ? 'se acabó el cupo gratuito de OpenCode' : e.message.split('\n').at(-1).slice(0, 160)}`) }
   }
   throw ultimo
 }
@@ -102,13 +114,19 @@ function portadas() {
 }
 
 async function turno() {
+  panel = await leerPanel(cfg)
+  if (entregarlo && panel && !panel.activo) return log('Desactivado en el panel del publicador.')
   if (existsSync(join(dir, 'entregado'))) return log(`${id} ya se entregó hoy.`)
   rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true })
   const marca = await import(pathToFileURL(join(cfg.repo, cfg.marca.archivo)).href), textos = crearTextos(cfg)
 
   log('Analista: métricas y datos del proyecto')
   const estado = JSON.parse(await correr(equipo('estado')))
-  if (entregarlo && estado.pendientes.length >= MAX_PENDIENTES) return log(`Hay ${estado.pendientes.length} propuestas sin responder: esta noche no se crea otra.`)
+  if (entregarlo && estado.pendientes.length >= MAX_PENDIENTES) {
+    const motivo = `Hay ${estado.pendientes.length} propuestas sin responder: esta noche no se crea otra.`
+    if (panel) await anotarNoche(cfg, { id, estado: 'omitido', detalle: motivo })
+    return log(motivo)
+  }
   const { coleccion, elementos: lista, resumen = [], ...contexto } = JSON.parse(await correr(cfg.datos, 180))
   if (!(lista?.length >= 2) || !coleccion?.url) throw new Error('el programa de datos no devolvió coleccion.url y al menos 2 elementos')
   const elementos = {}
@@ -173,7 +191,7 @@ ${hayPrecios ? '- Muestra al menos un precio en un "comparador" o en una escena 
       log('Video: voz, animación y control de zona segura')
       for (let k = 0; ; k++) {
         const { escenas } = construir(p, elementos, { marca, textos, fecha, variante: (Number(hoy.slice(-2)) + k) % VARIANTES })
-        writeFileSync(join(dir, 'guion.mjs'), `import { base, css } from ${JSON.stringify(pathToFileURL(join(cfg.repo, cfg.marca.archivo)).href)}\nexport default { ...base, css, id: 'listo', voz: ${cfg.voz === 'google' ? 'base.voz' : `{ ...base.voz, proveedor: 'gemini', modelo: ${JSON.stringify(MODELO_VOZ)} }`}, escenas: ${JSON.stringify(escenas)} }\n`)
+        writeFileSync(join(dir, 'guion.mjs'), `import { base, css } from ${JSON.stringify(pathToFileURL(join(cfg.repo, cfg.marca.archivo)).href)}\nexport default { ...base, css, id: 'listo', voz: ${vozGoogle() ? 'base.voz' : `{ ...base.voz, proveedor: 'gemini', modelo: ${JSON.stringify(MODELO_VOZ)} }`}, escenas: ${JSON.stringify(escenas)} }\n`)
         try { await motor(); break } catch (e) {
           if (!e.message.includes('REPITE') || k === VARIANTES - 1) throw e
           log('  portada parecida a otra: pruebo otra composición')
@@ -202,10 +220,12 @@ ${hayPrecios ? '- Muestra al menos un precio en un "comparador" o en una escena 
   for (const f of ['9x16.mp4', 'post.json', 'resumen.txt']) copyFileSync(join(dir, f), join(destino, f))
   log((await conSecretos(equipo('entregar', id), 240)).trim())
   writeFileSync(join(dir, 'entregado'), '')
+  if (panel) await anotarNoche(cfg, { id, estado: 'pendiente', detalle: String(p.tema ?? ''), ...uso })
 }
 
 try { await turno() } catch (e) {
   log(`FALLÓ: ${e.message}`)
+  if (entregarlo && panel) await anotarNoche(cfg, { id, estado: 'fallo', detalle: e.message, ...uso })
   if (entregarlo) await conSecretos(equipo('avisar', `${cfg.marca.nombre}: el equipo de marketing no entregó reel esta noche. ${e.message.slice(0, 300)}`), 180).catch((x) => log(`Tampoco se pudo avisar: ${x.message}`))
   process.exitCode = 1
 }
