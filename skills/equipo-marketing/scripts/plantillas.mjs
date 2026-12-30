@@ -243,3 +243,9 @@ export function publicacion(id, caption, { cfg, coleccion, fecha }) {
     destinos: cfg.publicador.canales.map((canal) => ({ canal, texto: textos[canal] ?? `${caption}\n\n${cfg.marca.bio}\n\n${pie}` }))
   }
 }
+
+// Pueden usar lo que reciben para mejorar, o no lo aclaran (opencode.ai/docs/zen y condiciones de Gemini gratuito, 2026-12-30).
+const MEJORAN = ['big-pickle', 'mimo-v2.6-flash-free', 'gemini']
+export const veCifras = (modelo) => !MEJORAN.includes(modelo)
+/** Las cifras de las redes solo van a modelos que no las guardan. aprendizajes.md también las cita. */
+export const paraModelo = (modelo, archivos) => archivos.filter((f) => veCifras(modelo) || !/(metricas\.json|aprendizajes\.md)$/.test(f))

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import * as marca from '../plantillas/marca.mjs'
 import { TIPOS } from '../../disenar-videos/scripts/reel/efectos.mjs'
-import { construir, crearTextos, marcadores, publicacion, tituloYoutube, VARIANTES } from './plantillas.mjs'
+import { construir, crearTextos, marcadores, paraModelo, publicacion, tituloYoutube, VARIANTES } from './plantillas.mjs'
 
 const cfg = JSON.parse(readFileSync(new URL('../plantillas/equipo.json', import.meta.url)))
 const textos = crearTextos({ ...cfg, nombrarElementos: false }), opciones = { marca, textos, fecha: '27/12/2026' }
@@ -102,4 +102,10 @@ test('no repite en "numero" un precio que ya mostró el comparador', () => {
 })
 test('dos precios dichos en la misma frase no cuentan como palabra repetida', () => {
   assert.deepEqual(construir(bueno(), el, opciones).escenas.map((e) => e.repite), [false, true, false])
+})
+
+test('las cifras de las redes no llegan a los modelos que pueden usarlas para mejorar', () => {
+  const todos = ['/x/datos.json', '/x/metricas.json', '/x/dosier.md', '/x/aprendizajes.md']
+  for (const m of ['big-pickle', 'mimo-v2.6-flash-free', 'gemini']) assert.deepEqual(paraModelo(m, todos), ['/x/datos.json', '/x/dosier.md'])
+  for (const m of ['claude', 'deepseek-v4.1-flash-free', 'hy4-flash-free']) assert.deepEqual(paraModelo(m, todos), todos)
 })
