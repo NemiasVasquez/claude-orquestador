@@ -18,6 +18,7 @@ class Pruebas(unittest.TestCase):
         Path(tmp.name, "equipo.json").write_text(json.dumps(cfg), encoding="utf-8")
         Path(tmp.name, ".env").write_text("PUBLICADOR_TOKEN=x\n")
         self.e = equipo.Equipo(Path(tmp.name, "equipo.json"))
+        self.e._panel = {}  # sin nada configurado en el panel
         d = self.e.turno / "r20261228"
         d.mkdir(parents=True)
         (d / "post.json").write_text('{"cuenta": "miproyecto", "destinos": [{"canal": "facebook"}, {"canal": "tiktok"}, {"canal": "youtube"}]}')
@@ -90,6 +91,24 @@ class Pruebas(unittest.TestCase):
             db.commit()
             db.close()
             self.assertEqual(self.e.entorno(), {"PUBLICADOR_TOKEN": "p", "META_PAGE_TOKEN_MIPROYECTO": "nuevo", "META_PAGE_ID_MIPROYECTO": "1", "IG_USER_ID_MIPROYECTO": "2"})
+
+    def test_el_panel_manda_en_telegram_y_hora(self):
+        pedidos = []
+        def red(url, datos=None, cabeceras=None, plazo=60):
+            pedidos.append(url)
+            if url.endswith("/v1/equipo?cuenta=miproyecto"):
+                return {"activo": True, "horaPublicar": 20, "telegram": {"token": "del-panel", "grupo": "-7"}}
+            return {"result": {"type": "group", "username": "b", "url": ""}}
+        equipo.pedir = red
+        self.e._panel = None
+        self.e.cfg["telegram"]["aprobacion"] = "webhook"
+        self.assertIn("el publicador", self.e.grupo())
+        self.assertEqual(self.e.grupo_id(), "-7")
+        self.assertTrue(all("botdel-panel/" in u for u in pedidos[1:]))
+        antes = len(pedidos)
+        self.e.escuchar()
+        self.assertEqual(len(pedidos), antes)
+        self.assertEqual(self.e.siguiente_hueco(set(), datetime(2026, 12, 28, 6, tzinfo=timezone.utc)).hour, 20)
 
     def test_metricas_sin_red(self):
         def cae(*_a, **_k):

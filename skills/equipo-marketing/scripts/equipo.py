@@ -33,6 +33,17 @@ class Equipo:
         self.config = Path(pub["config"]).expanduser()
         self.turno = self.config / "entrada" / pub["carpeta"]
         self.url = pub.get("url", "http://127.0.0.1:3040") + "/v1/publicaciones"
+        self._panel = None
+
+    def panel(self):
+        """Lo que el proyecto puso en el panel del publicador: su bot, su grupo y su hora. Vacío si no tiene o no contesta."""
+        if self._panel is None:
+            try:
+                self._panel = pedir(f"{self.url.rsplit('/', 1)[0]}/equipo?cuenta={urllib.parse.quote(self.cuenta)}",
+                                    cabeceras={"Authorization": f"Bearer {self.entorno().get('PUBLICADOR_TOKEN', '')}"}, plazo=20)
+            except (OSError, ValueError):
+                self._panel = {}
+        return self._panel
 
     def entorno(self):
         out = {}
@@ -121,7 +132,7 @@ class Equipo:
         return {"pendientes": pendientes, "metricas": self.metricas(self.entorno())}
 
     def grupo_id(self):
-        return os.environ[self.cfg["telegram"]["grupo"]]
+        return (self.panel().get("telegram") or {}).get("grupo") or os.environ[self.cfg["telegram"]["grupo"]]
 
     def telegram(self, metodo, campos=None, video=None, plazo=60):
         limite, cuerpo = uuid.uuid4().hex, b""
@@ -131,7 +142,8 @@ class Equipo:
             cuerpo += f'--{limite}\r\nContent-Disposition: form-data; name="video"; filename="reel.mp4"\r\nContent-Type: video/mp4\r\n\r\n'.encode() + video.read_bytes() + b"\r\n"
         cuerpo += f"--{limite}--\r\n".encode()
         try:
-            return pedir(f"https://api.telegram.org/bot{os.environ[self.cfg['telegram']['token']]}/{metodo}", cuerpo if campos else None,
+            token = (self.panel().get("telegram") or {}).get("token") or os.environ[self.cfg["telegram"]["token"]]
+            return pedir(f"https://api.telegram.org/bot{token}/{metodo}", cuerpo if campos else None,
                          {"Content-Type": f"multipart/form-data; boundary={limite}"} if campos else None, plazo)["result"]
         except urllib.error.HTTPError as e:  # sin la URL: lleva el token
             sys.exit(f"Telegram respondió {e.code}: {e.read().decode(errors='replace')[:200]}")
@@ -144,14 +156,15 @@ class Equipo:
         chat = self.telegram("getChat", {"chat_id": self.grupo_id()})
         if chat["type"] not in ("group", "supergroup"):
             sys.exit(f"El chat designado no es un grupo (es {chat['type']}). Pon en {tg['grupo']} el id del grupo que aprueba.")
+        propio = bool(self.panel().get("telegram"))  # a ese bot lo atiende el publicador
         webhook = bool(self.telegram("getWebhookInfo").get("url"))
-        if webhook != (tg["aprobacion"] == "webhook"):
+        if not propio and webhook != (tg["aprobacion"] == "webhook"):
             sys.exit("Este bot ya entrega sus mensajes a una app: usa telegram.aprobacion = webhook y reenvía /aprobar_ y /descartar_ a equipo.py."
                      if webhook else "Este bot no tiene webhook: usa telegram.aprobacion = escucha.")
         if saludar:
             self.decir(f"Este grupo quedó designado para aprobar los reels de {self.cfg['marca']['nombre']}. Cada noche llegará una propuesta con sus "
                        "órdenes /aprobar_… y /descartar_…. Nada se publica sin una respuesta desde aquí.")
-        return f"Grupo designado: {chat.get('title')} · bot @{self.telegram('getMe')['username']} · aprobación por {tg['aprobacion']}"
+        return f"Grupo designado: {chat.get('title')} · bot @{self.telegram('getMe')['username']} · aprobación por {'el publicador' if propio else tg['aprobacion']}"
 
     def entregar(self, id_):
         d = self.carpeta(id_)
@@ -163,7 +176,8 @@ class Equipo:
         return f"Entregado {id_}."
 
     def siguiente_hueco(self, ocupados, ahora):
-        h, m = map(int, self.cfg["publicador"]["hora"].split(":"))
+        hora = self.panel().get("horaPublicar")
+        h, m = map(int, self.cfg["publicador"]["hora"].split(":")) if hora is None else (hora, 0)
         dia = ahora.astimezone(self.zona).replace(hour=h, minute=m, second=0, microsecond=0)
         while dia <= ahora + timedelta(minutes=15) or dia.date() in ocupados:
             dia += timedelta(days=1)
@@ -216,6 +230,8 @@ class Equipo:
             return f"No se pudo {orden[1]} {orden[2]}: {type(e).__name__}. Vuelve a intentarlo."
 
     def escuchar(self):
+        if self.panel().get("telegram"):
+            return  # lo atiende el publicador; dos a la vez se quitarían los mensajes
         marca = Path.home() / "equipo-marketing/proyectos" / self.cfg["proyecto"] / "telegram.offset"
         desde = int(marca.read_text()) if marca.exists() else 0
         for u in self.telegram("getUpdates", {"offset": desde, "timeout": 45, "allowed_updates": '["message"]'}, plazo=60):
