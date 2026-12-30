@@ -104,7 +104,7 @@ const ANIMADAS = {
       const pieza = marca.tarjeta(c, { x, y: 960, zoom, clase: 'm-sube', t: i * 0.12 }) + (letras.get(c) ? `<div style="position:absolute;zoom:.7">${letra(marca.tono, letras.get(c), (px - 10) / 0.7, 1010 / 0.7)}</div>` : '') +
         `<div class="num m-pop" style="left:${px}px;top:835px;width:300px;height:110px;line-height:110px;text-align:center;border-radius:24px;background:${tinta};color:${fondo};font-size:${cuerpo}px;--t:${0.5 + i * 0.35}s">${esc(textos[i])}</div>`
       return capa(pieza, gana ? 'm-late' : 'm-apaga', '--t:1.4s', `${x + 200}px 1150px`)
-    }).join('') + `<div class="mono m-sube" style="left:120px;top:640px;color:${tinta};--t:.8s">Aprox. al ${fecha}</div>`
+    }).join('') + `<div class="mono m-sube" style="left:120px;top:640px;color:${tinta};--t:.8s">${marca.nota ?? 'Aprox. al'} ${fecha}</div>`
     return { html, efectos: [{ tipo: 'pop', t: 0.5 }, { tipo: 'pop', t: 0.85 }, { tipo: 'golpe', t: 1.4 }] }
   },
   /** Pasan de largo y se detiene en el último. */
@@ -192,7 +192,7 @@ export function construir(p, elementos, { marca, textos, fecha, variante = 0 }) 
       const cuerpo = Math.floor(Math.min(280, 768 / (marca.anchoLetra * n.length)))
       html = `<div class="num m-sube" style="left:120px;top:300px;font-size:${Math.min(100, Math.floor(768 / (marca.anchoLetra * ancho(lineas[0]))))}px;color:${tinta}">${esc(lineas[0])}</div>
         <div class="num m-pop" style="left:120px;top:405px;font-size:${cuerpo}px;color:${cifra ?? tinta};--t:.4s">${esc(n)}</div>
-        ${/precio|suma/.test(e.numero) ? `<div class="mono m-sube" style="left:120px;top:${Math.min(645, 420 + cuerpo)}px;color:${tinta};--t:.8s">Aprox. al ${fecha}</div>` : ''}${capa(dibujar(marca, cs, 'm-sube', variante, letras), 'm-deriva')}`
+        ${/precio|suma/.test(e.numero) ? `<div class="mono m-sube" style="left:120px;top:${Math.min(645, 420 + cuerpo)}px;color:${tinta};--t:.8s">${marca.nota ?? 'Aprox. al'} ${fecha}</div>` : ''}${capa(dibujar(marca, cs, 'm-sube', variante, letras), 'm-deriva')}`
       efectos = [{ tipo: 'golpe', t: 0.4 }]
     } else if (e.plantilla === 'cierre') {
       html = titular(marca, lineas, lineas.length - 1, tinta, false) + marca.cierre(e.fondo)

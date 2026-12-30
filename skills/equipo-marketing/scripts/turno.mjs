@@ -52,6 +52,8 @@ let panel = null // lo que el proyecto puso en el panel del publicador
 const uso = { entrada: 0, salida: 0 } // tokens cobrados a la clave de Claude del proyecto
 /** Con la clave de Gemini del proyecto si puso una; si no, con la del servidor. */
 const conGemini = (args, segundos) => (panel?.gemini ? correr(args, segundos, undefined, { GEMINI_API_KEY: panel.gemini }) : conSecretos(args, segundos))
+/** Una marca creada en el panel puede no tener bot: entonces aprueba allá. */
+const conTelegram = () => cfg.telegram.aprobacion !== 'panel' || Boolean(panel?.telegram)
 const vozGoogle = () => cfg.voz === 'google' && !panel?.gemini
 
 /** Motor de reels en su contenedor: ve solo lo que necesita y recibe un único secreto, la clave de la voz. */
@@ -214,11 +216,11 @@ ${hayPrecios ? '- Muestra al menos un precio en un "comparador" o en una escena 
   copyFileSync(join(dir, 'listo/9x16.mp4'), join(dir, '9x16.mp4'))
   if (!entregarlo) return log(`Listo sin entregar: ${join(dir, 'listo/9x16.mp4')}`)
 
-  log('Entrega: Telegram')
+  log(conTelegram() ? 'Entrega: Telegram' : 'Entrega: panel')
   const destino = join(cfg.publicador.config.replace(/^~/, homedir()), 'entrada', cfg.publicador.carpeta, id)
   mkdirSync(destino, { recursive: true })
   for (const f of ['9x16.mp4', 'post.json', 'resumen.txt']) copyFileSync(join(dir, f), join(destino, f))
-  log((await conSecretos(equipo('entregar', id), 240)).trim())
+  if (conTelegram()) log((await conSecretos(equipo('entregar', id), 240)).trim())
   writeFileSync(join(dir, 'entregado'), '')
   if (panel) await anotarNoche(cfg, { id, estado: 'pendiente', detalle: String(p.tema ?? ''), ...uso })
 }
@@ -226,6 +228,6 @@ ${hayPrecios ? '- Muestra al menos un precio en un "comparador" o en una escena 
 try { await turno() } catch (e) {
   log(`FALLÓ: ${e.message}`)
   if (entregarlo && panel) await anotarNoche(cfg, { id, estado: 'fallo', detalle: e.message, ...uso })
-  if (entregarlo) await conSecretos(equipo('avisar', `${cfg.marca.nombre}: el equipo de marketing no entregó reel esta noche. ${e.message.slice(0, 300)}`), 180).catch((x) => log(`Tampoco se pudo avisar: ${x.message}`))
+  if (entregarlo && conTelegram()) await conSecretos(equipo('avisar', `${cfg.marca.nombre}: el equipo de marketing no entregó reel esta noche. ${e.message.slice(0, 300)}`), 180).catch((x) => log(`Tampoco se pudo avisar: ${x.message}`))
   process.exitCode = 1
 }

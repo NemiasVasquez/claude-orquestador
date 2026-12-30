@@ -9,11 +9,11 @@ const cabeceras = (cfg) => {
   return { Authorization: `Bearer ${/^PUBLICADOR_TOKEN=["']?([^"'\r\n]*)/m.exec(env)?.[1] ?? ''}`, 'Content-Type': 'application/json' }
 }
 
-/** null si el publicador no tiene esta función: entonces vale equipo.json. Si no contesta, falla: no se trabaja sin saber si está activo. */
-export async function leerPanel(cfg, esperaMs = 15000) {
+/** Lee /v1/equipo<ruta>; null si el publicador no tiene esa función. Si no contesta, reintenta y falla. */
+export async function pedirPanel(cfg, ruta, esperaMs = 15000) {
   for (let n = 1; ; n++) {
     try {
-      const r = await fetch(`${base(cfg)}?cuenta=${encodeURIComponent(cfg.publicador.cuenta)}`, { headers: cabeceras(cfg), signal: AbortSignal.timeout(10000) })
+      const r = await fetch(`${base(cfg)}${ruta}`, { headers: cabeceras(cfg), signal: AbortSignal.timeout(10000) })
       if (r.status === 404) return null
       if (!r.ok) throw new Error(`el publicador respondió ${r.status}`)
       return await r.json()
@@ -23,6 +23,9 @@ export async function leerPanel(cfg, esperaMs = 15000) {
     }
   }
 }
+
+/** Con null vale equipo.json. Si el panel no contesta, falla: no se trabaja sin saber si está activo. */
+export const leerPanel = (cfg, esperaMs) => pedirPanel(cfg, `?cuenta=${encodeURIComponent(cfg.publicador.cuenta)}`, esperaMs)
 
 /** Deja en el panel qué pasó esta noche. Si no se puede, el turno sigue. */
 export const anotarNoche = (cfg, noche) => fetch(`${base(cfg)}/noche`, {

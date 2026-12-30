@@ -49,7 +49,8 @@ revisor siguen con Gemini (`GEMINI_API_KEY`, opcional) y esa noche no hay dosier
 Si el publicador atiende `/v1/equipo`, cada proyecto maneja ahí su interruptor, su horario, su bot y grupo de Telegram, y sus claves de
 Claude y Gemini; lo del panel manda sobre `equipo.json` y sobre los secretos del servidor. cron pregunta cada 15 minutos (`toca.mjs`): si el
 panel no contesta, no se trabaja. Con clave de Claude escriben y buscan con `claude.mjs`, y los modelos gratuitos quedan de respaldo. Con clave
-de Gemini, la voz también sale de ella. Solo claves de API: nunca una suscripción Pro o Max. Los costos son del dueño de cada clave.
+de Gemini, la voz también sale de ella. Una marca nueva se crea entera en el panel (textos, colores, letra, voz, logo y productos), sin repo ni
+`equipo.json`: `marcas.mjs` arma sus archivos y corre su turno con sus propias claves, y se aprueba en el panel o en su Telegram. Solo claves de API: nunca una suscripción Pro o Max. Los costos son del dueño de cada clave.
 
 ## Grupo de Telegram que aprueba
 
