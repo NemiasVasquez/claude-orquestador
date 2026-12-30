@@ -1,7 +1,7 @@
 // Línea gráfica de las marcas creadas en el panel del publicador: mismas piezas que ../plantillas/marca.mjs, con sus colores, letra y logo.
 const FUENTES = '/motor/node_modules/@fontsource' // las trae la imagen del equipo
 // letra: [familia, paquete, peso, ancho medio de una letra mayúscula respecto a su alto]
-const LETRAS = { condensada: ['Archivo Narrow', 'archivo-narrow', 700, 0.56], moderna: ['Poppins', 'poppins', 800, 0.76], redonda: ['Nunito', 'nunito', 800, 0.72] }
+const LETRAS = { condensada: ['Archivo Narrow', 'archivo-narrow', 700, 0.56], moderna: ['Poppins', 'poppins', 800, 0.69], redonda: ['Nunito', 'nunito', 800, 0.69] }
 const CLARO = '#fafafa', TINTA = '#09090b'
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
