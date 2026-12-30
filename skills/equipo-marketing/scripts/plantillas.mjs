@@ -60,9 +60,10 @@ const letra = (tono, l, x, y) => `<div class="num" style="left:${x}px;top:${y}px
 export const VARIANTES = 3
 // [x, y, zoom, giro] de cada carta: tres composiciones por cantidad, para que las portadas no se parezcan entre noches.
 const SITIOS = {
-  1: [[[210, 850, 1, 4]], [[230, 870, 1.3, -9]], [[-150, 860, 1.2, 10]]],
-  2: [[[-80, 850, 1, -5], [530, 850, 1, 5]], [[40, 840, 0.6, -8], [440, 1040, 0.9, 6]], [[-60, 990, 0.95, -7], [480, 840, 0.68, 11]]],
-  3: [[[20, 930, 0.62, -6], [350, 850, 0.62, 0], [680, 930, 0.62, 6]], [[-20, 840, 0.6, -4], [330, 1020, 0.6, 3], [680, 1200, 0.6, -4]], [[-60, 860, 0.55, -12], [690, 860, 0.55, 12], [220, 960, 0.98, 0]]]
+  // Ninguna se corta: la tarjeta mide 640 de ancho con zoom 1 y la pantalla, 1080.
+  1: [[[220, 850, 1, 4]], [[200, 850, 1.06, -7]], [[250, 860, 0.96, 9]]],
+  2: [[[60, 860, 0.72, -5], [560, 860, 0.72, 5]], [[50, 850, 0.6, -8], [470, 960, 0.86, 6]], [[40, 960, 0.86, -7], [610, 850, 0.6, 9]]],
+  3: [[[30, 950, 0.56, -6], [361, 860, 0.56, 0], [692, 950, 0.56, 6]], [[40, 850, 0.54, -4], [365, 1000, 0.54, 3], [690, 1150, 0.54, -4]], [[40, 860, 0.5, -10], [720, 860, 0.5, 10], [255, 950, 0.9, 0]]]
 }
 const enFila = (n, v) => Array.from({ length: n }, (_, i) => {
   const lado = i - (n - 1) / 2, porFila = Math.ceil(n / 2)
@@ -75,7 +76,8 @@ const enFila = (n, v) => Array.from({ length: n }, (_, i) => {
 function dibujar(marca, cs, entra, v, letras) {
   const sitios = SITIOS[cs.length]?.[v] ?? enFila(cs.length, v)
   const limite = (n, min, max) => Math.max(min, Math.min(max, Math.round(n)))
-  return cs.map((c, i) => marca.tarjeta(c, { x: sitios[i][0], y: sitios[i][1], zoom: sitios[i][2], giro: sitios[i][3], clase: entra, t: entra ? 0.1 + i * 0.08 : 0 })).join('') +
+  const clase = entra && marca.vivo ? 'm-voltea' : entra
+  return cs.map((c, i) => marca.tarjeta(c, { x: sitios[i][0], y: sitios[i][1], zoom: sitios[i][2], giro: sitios[i][3], clase, t: entra ? 0.1 + i * 0.08 : 0 })).join('') +
     (cs.length === 2 || cs.length === 3 ? cs.map((c, i) => letras.get(c) ? letra(marca.tono, letras.get(c), limite(sitios[i][0] + 336 * sitios[i][2] - 70, 120, 640), limite(sitios[i][1] - 40, 800, 1100)) : '').join('') : '')
 }
 
@@ -91,6 +93,11 @@ function titular(marca, lineas, resaltada, tinta, primera) {
 
 /** Capa a pantalla completa para animar un grupo; `centro` es el punto desde el que crece. */
 const capa = (html, clase, estilo = '', centro = '50% 55%') => `<div class="${clase}" style="position:absolute;inset:0;transform-origin:${centro};${estilo}">${html}</div>`
+/** La misma tarjeta, flotando en 3D sobre su propio centro. */
+const flotar = (marca) => {
+  const [w, h] = cuadro(marca)
+  return { ...marca, tarjeta: (c, o) => capa(marca.tarjeta(c, o), 'm-flota', `--t:${(-((o.x + 400) % 7) * 0.4 - 0.1).toFixed(1)}s;--g:${o.zoom < 0.5 ? 7 : 12}deg`, `${Math.round(o.x + (w * o.zoom) / 2)}px ${Math.round(o.y + (h * o.zoom) / 2)}px`) }
+}
 const cuadro = (marca) => marca.medidas ?? [640, 881] // tamaño de la tarjeta con zoom 1
 
 // Escenas animadas. Cada una recibe la escena ya validada y devuelve { html, efectos }; los tiempos van en segundos desde que empieza.
@@ -134,14 +141,14 @@ const ANIMADAS = {
     const html = items.map((s, i) => {
       const queda = i === items.length - 1, tacha = 0.7 + i * 0.4
       return capa(`<div class="num ${queda ? 'm-late' : 'm-apaga'}" style="left:120px;top:${838 + i * 102}px;height:88px;line-height:88px;padding:0 28px;border-radius:20px;font-size:${cuerpo}px;background:${queda ? cifra ?? tinta : tinta};color:${fondo};--t:${queda ? 0.7 + i * 0.4 : tacha + 0.3}s"><span class="${queda ? '' : 'm-tacha'}" style="--t:${tacha}s">${esc(s)}</span></div>`, 'm-desliza', `--x:-300px;--t:${i * 0.1}s`)
-    }).join('') + cs.map((c) => marca.tarjeta(c, { x: 230, y: 1290, zoom: 0.9, giro: -4, clase: 'm-sube', t: 0.3 })).join('')
+    }).join('') + cs.map((c) => marca.tarjeta(c, { x: 300, y: 1290, zoom: 0.6, giro: -4, clase: 'm-sube', t: 0.3 })).join('')
     return { html, efectos: items.map((_, i) => (i === items.length - 1 ? { tipo: 'brillo', t: 0.7 + i * 0.4 } : { tipo: 'tacha', t: 0.7 + i * 0.4 })) }
   },
   /** Conversación: el primero escribe por la izquierda y le responden por la derecha. */
   chat({ marca, cs, tinta, fondo, cifra, primera, items }) {
     const globos = items.map((s, i) => `<div class="${primera && !i ? 'm-late' : 'm-pop'}" style="align-self:${i % 2 ? 'flex-end' : 'flex-start'};max-width:560px;padding:14px 30px;border-radius:34px;border-bottom-${i % 2 ? 'right' : 'left'}-radius:6px;font-size:40px;line-height:48px;background:${i % 2 ? cifra ?? marca.tono.papel : tinta};color:${i % 2 && !cifra ? marca.tono.tinta : fondo};${i % 2 && !cifra ? `box-shadow:0 0 0 4px ${marca.tono.tinta};` : ''}--t:${0.15 + i * 0.65}s">${esc(s)}</div>`).join('')
     return {
-      html: `<div style="position:absolute;left:120px;top:838px;width:660px;display:flex;flex-direction:column;gap:12px">${globos}</div>` + cs.map((c) => marca.tarjeta(c, { x: 230, y: 1290, zoom: 0.9, giro: 4, clase: primera ? '' : 'm-sube', t: 0.3 })).join(''),
+      html: `<div style="position:absolute;left:120px;top:838px;width:660px;display:flex;flex-direction:column;gap:12px">${globos}</div>` + cs.map((c) => marca.tarjeta(c, { x: 300, y: 1290, zoom: 0.6, giro: 4, clase: primera ? '' : 'm-sube', t: 0.3 })).join(''),
       efectos: items.map((_, i) => ({ tipo: 'mensaje', t: 0.15 + i * 0.65 }))
     }
   },
@@ -163,12 +170,13 @@ const TEXTOS = { lista: ['opciones', 3, 4, 22], chat: ['mensajes', 2, 3, 32] }
 
 /** Devuelve { escenas, voz, caption } o lanza un error que el guionista puede entender y corregir. */
 export function construir(p, elementos, { marca, textos, fecha, variante = 0 }) {
+  if (marca.vivo) marca = flotar(marca)
   const { resolver } = textos, hayPrecios = Object.values(elementos).some((e) => e.valor > 0)
   const es = p?.escenas
   if (!Array.isArray(es) || es.length < 3 || es.length > 5) falla('van de 3 a 5 escenas')
   if (!APERTURAS.includes(es[0].plantilla)) falla(`la primera escena usa una de: ${APERTURAS.join(', ')}`)
   if (es.at(-1).plantilla !== 'cierre') falla('la última escena usa la plantilla "cierre"')
-  const cantidad = { sola: [1, 1], duelo: [2, 2], trio: [3, 3], abanico: [4, 10], numero: [1, 10], cierre: [0, 0], comparador: [2, 2], carrusel: [4, 8], cuadricula: [4, 8], lista: [0, 1], chat: [0, 1], lupa: [1, 1] }
+  const cantidad = { sola: [1, 1], duelo: [2, 2], trio: [3, 3], abanico: [4, 10], numero: [1, 10], cierre: [0, 0], comparador: [2, 2], carrusel: [4, 8], cuadricula: [4, 8], lista: [1, 1], chat: [1, 1], lupa: [1, 1] }
   const busca = (id) => (Object.hasOwn(elementos, id) ? elementos[id] : falla(`no existe el elemento "${id}"`))
   // Cada elemento conserva en todo el video la letra que recibe en la apertura (A, B, C).
   const letras = new Map(['duelo', 'trio'].includes(es[0].plantilla) ? (es[0].elementos ?? []).map((id, i) => [busca(id), 'ABC'[i]]) : [])
@@ -198,7 +206,8 @@ export function construir(p, elementos, { marca, textos, fecha, variante = 0 }) 
         ${/precio|suma/.test(e.numero) ? `<div class="mono m-sube" style="left:120px;top:${Math.min(645, 420 + cuerpo)}px;color:${tinta};--t:.8s">${marca.nota ?? 'Aprox. al'} ${fecha}</div>` : ''}${capa(dibujar(marca, cs, 'm-sube', variante, letras), 'm-deriva')}`
       efectos = [{ tipo: 'golpe', t: 0.4 }]
     } else if (e.plantilla === 'cierre') {
-      html = titular(marca, lineas, lineas.length - 1, tinta, false) + marca.cierre(e.fondo)
+      const vistos = marca.vivo ? [...new Set(es.flatMap((x) => x.elementos ?? []))].slice(0, 3).map(busca) : []
+      html = capa(vistos.map((c, k) => marca.tarjeta(c, { x: 130 + k * 280, y: 1330, zoom: 0.42, giro: (k - 1) * 6 })).join(''), 'm-sube', '--t:.25s') + titular(marca, lineas, lineas.length - 1, tinta, false) + marca.cierre(e.fondo)
       efectos = [{ tipo: 'pop', t: 0.8 }]
     } else if (ANIMADAS[e.plantilla]) {
       const a = ANIMADAS[e.plantilla]({ marca, cs, letras, tinta, fondo, cifra, fecha, items, primera: i === 0, zona: e.zona, elegido: e.elige && busca(e.elige), precio: (c) => resolver('{precio:X}', { X: c }) })
@@ -249,3 +258,9 @@ const MEJORAN = ['big-pickle', 'mimo-v2.6-flash-free', 'gemini']
 export const veCifras = (modelo) => !MEJORAN.includes(modelo)
 /** Las cifras de las redes solo van a modelos que no las guardan. aprendizajes.md también las cita. */
 export const paraModelo = (modelo, archivos) => archivos.filter((f) => veCifras(modelo) || !/(metricas\.json|aprendizajes\.md)$/.test(f))
+
+/** Lo valioso detiene a quien mira: algún elemento del reel está entre los 3 de más precio de la noche. */
+export function exigirValioso(p, elementos) {
+  const caros = Object.values(elementos).map((e) => e.valor ?? 0).sort((a, b) => b - a)
+  if (caros[2] > 0 && !p.escenas.some((e) => (e.elementos ?? []).some((x) => elementos[x].valor >= caros[2]))) falla('muestra al menos uno de los 3 elementos de más valor: es lo que detiene a quien mira')
+}

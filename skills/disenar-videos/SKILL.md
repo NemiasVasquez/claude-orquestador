@@ -48,8 +48,9 @@ cuánto). Transiciones: `corte`, `sube`, `desliza`, `circulo`, `funde`. Muestra:
   Mueve la boca con el volumen real de la voz, parpadea y respira.
 - `--contra=<carpeta de piezas publicadas>`: si la portada repite la composición de una de las 9 últimas, tampoco hay video.
 
-**¿Hace falta otra animación, transición o efecto?** Con una cuenta autorizada se puede consultar la
-[biblioteca privada de iPool23](referencias/biblioteca-externa.md). Se trae con `scripts/biblioteca.py`, no se copia a ningún repo y se cita.
+**Antes de diseñar un reel, trae la [biblioteca de iPool23](referencias/biblioteca-externa.md)** con `scripts/biblioteca.py` y el token de quien
+trabaja: sus componentes, música y efectos se dibujan dentro del guion (`biblioteca`, `lienzo` y `frente`). Sin token, sigue con este motor y
+dilo en la entrega. Nunca uses el token de otra persona ni copies la biblioteca a un repo.
 
 ## Configuración del proyecto (obligatoria)
 

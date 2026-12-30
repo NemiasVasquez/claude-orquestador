@@ -46,10 +46,15 @@ Pickle», MiMo y Gemini gratuito escriben sin ellas, y esa noche no hay «Qué a
 `GOOGLE_VOZ_CUENTA_B64`: la clave JSON, en base64, de una cuenta de servicio cuyo rol solo tenga `aiplatform.endpoints.predict` y
 `serviceusage.services.use`. Sin esa opción usa `GEMINI_API_KEY`, que es gratis pero suena distinto y tiene cupo diario.
 
+**Biblioteca de iPool23:** con el token del proyecto, los videos usan sus componentes, música y efectos (`vivo.mjs`). El token sale del panel o
+del comando que nombre `biblioteca` en `equipo.json`, que deja `IPOOL23_TOKEN` en el entorno (`["env"]` si ya está). Lo usa el programa del
+servidor, nunca los agentes, y cada proyecto tiene su copia. Si falta o falla, esa noche sigue el motor propio y queda en el registro. Quién da
+el token y qué abre: `../disenar-videos/referencias/biblioteca-externa.md`.
+
 ## Lo que se configura en el panel del publicador
 
-Si el publicador atiende `/v1/equipo`, cada proyecto maneja ahí su interruptor, su horario, su bot y grupo de Telegram, y sus claves de
-Claude y Gemini; lo del panel manda sobre `equipo.json` y sobre los secretos del servidor. cron pregunta cada 15 minutos (`toca.mjs`): si el
+Si el publicador atiende `/v1/equipo`, cada proyecto maneja ahí su interruptor, su horario, su bot y grupo de Telegram, sus claves de
+Claude y Gemini y su token de la biblioteca; lo del panel manda sobre `equipo.json` y sobre los secretos del servidor. cron pregunta cada 15 minutos (`toca.mjs`): si el
 panel no contesta, no se trabaja. Con clave de Claude escriben y buscan con `claude.mjs`, y los modelos gratuitos quedan de respaldo. Con clave
 de Gemini, la voz también sale de ella. Una marca nueva se crea entera en el panel (textos, colores, letra, voz, logo y productos), sin repo ni
 `equipo.json`: `marcas.mjs` arma sus archivos y corre su turno con sus propias claves, y se aprueba en el panel o en su Telegram. Solo claves de API: nunca una suscripción Pro o Max. Los costos son del dueño de cada clave.

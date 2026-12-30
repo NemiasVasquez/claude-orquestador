@@ -55,3 +55,11 @@
 .m-tacha { position: relative; }
 .m-tacha::after { content: ""; position: absolute; left: -2%; right: -2%; top: 44%; height: .14em; background: currentColor; transform-origin: 0 50%; animation: m-tacha .3s var(--t) both ease-out; }
 @keyframes m-tacha { from { transform: scaleX(0); } }
+/* Flota en 3D sin detenerse; el giro va y vuelve. --d: vaivén completo; --g: grados. */
+.m-flota { --d: 3.2s; --g: 13deg; animation-name: m-flota; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-fill-mode: both; }
+@keyframes m-flota { 0%, 100% { transform: perspective(1700px) rotateY(calc(var(--g) * -1)) rotateX(3deg) translateY(8px); } 50% { transform: perspective(1700px) rotateY(var(--g)) rotateX(-3deg) translateY(-14px); } }
+/* Entra girando desde el canto, como una carta que se voltea. */
+.m-voltea { --d: .75s; animation-name: m-voltea; }
+@keyframes m-voltea { from { opacity: 0; transform: perspective(1700px) rotateY(-110deg) translateY(160px) scale(.7); } 35% { opacity: 1; } }
+/* Reflejo que recorre una carta: en un fondo degradado más grande que la capa. */
+@keyframes m-holo { from { background-position: 100% 100%; } to { background-position: 0 0; } }

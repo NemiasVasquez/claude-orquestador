@@ -48,6 +48,12 @@ de él salen todas las decisiones y la validación.
 11. **Orden en Figma.** Cada pieza o noticia va en su propia **sección** de la página, **sin fondo oscuro** (fondo blanco
     del lienzo) y con un título encima: fecha (`28 OCT 2026`) y nombre de la pieza o noticia.
 
+## Biblioteca de iPool23
+
+Con el token de quien trabaja, trae `imagenes-blog-iasd` (imágenes y portadas) y `humanizar-texto` (captions) y aplícalas con la marca del
+proyecto: `python ~/.claude/skills/disenar-videos/scripts/biblioteca.py traer <skill>`. Token, usos y límites en
+`~/.claude/skills/disenar-videos/referencias/biblioteca-externa.md`. Sin token, sigue este flujo y dilo en la entrega.
+
 ## Flujo
 
 | Paso | Quién | Cómo |
