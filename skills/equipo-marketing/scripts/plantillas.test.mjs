@@ -56,6 +56,12 @@ test('el título de YouTube es la primera frase y cabe en 100 caracteres', () =>
   const largo = tituloYoutube('Tres dragones de la misma expansión: el de más ataque es el más barato y el que tiene cero es el más caro. ¿Cuál?')
   assert.ok(largo.length <= 100 && /\S…$/.test(largo), largo)
 })
+test('una letra nombra siempre al mismo elemento y la voz no narra la animación', () => {
+  const p = bueno(); p.escenas[1].elementos = ['E2']
+  assert.throws(() => construir(p, el, opciones), /dice "A"/)
+  const q = bueno(); q.escenas[1].voz = 'La primera cuesta {hablado:E1} y la segunda, que no llega a tanto, se apaga.'
+  assert.throws(() => construir(q, el, opciones), /animación/)
+})
 test('cada elemento conserva su letra', () => {
   const p = bueno(), tres = { ...el, E3: { nombre: 'x', valor: 5, archivo: 'c.webp' } }
   p.escenas[0] = { ...p.escenas[0], plantilla: 'trio', elementos: ['E1', 'E2', 'E3'] }
