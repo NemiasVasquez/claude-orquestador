@@ -62,14 +62,14 @@ export const VARIANTES = 3
 const SITIOS = {
   // Ninguna se corta: la tarjeta mide 640 de ancho con zoom 1 y la pantalla, 1080.
   1: [[[220, 850, 1, 4]], [[200, 850, 1.06, -7]], [[250, 860, 0.96, 9]]],
-  2: [[[60, 860, 0.72, -5], [560, 860, 0.72, 5]], [[50, 850, 0.6, -8], [470, 960, 0.86, 6]], [[40, 960, 0.86, -7], [610, 850, 0.6, 9]]],
+  2: [[[60, 860, 0.72, -5], [560, 860, 0.72, 5]], [[50, 850, 0.6, -8], [470, 960, 0.86, 6]], [[60, 960, 0.86, -7], [610, 850, 0.6, 9]]],
   3: [[[30, 950, 0.56, -6], [361, 860, 0.56, 0], [692, 950, 0.56, 6]], [[40, 850, 0.54, -4], [365, 1000, 0.54, 3], [690, 1150, 0.54, -4]], [[40, 860, 0.5, -10], [720, 860, 0.5, 10], [255, 950, 0.9, 0]]]
 }
 const enFila = (n, v) => Array.from({ length: n }, (_, i) => {
   const lado = i - (n - 1) / 2, porFila = Math.ceil(n / 2)
   if (v === 1) return [60 + (i % porFila) * (960 / porFila), 840 + Math.floor(i / porFila) * 460, Math.min(0.5, 1.55 / porFila), i % 2 ? 3 : -3]
-  if (v === 2) return [-40 + (i * 760) / (n - 1), 830 + (i * 420) / (n - 1), 0.55, -8]
-  return [-20 + (i * 800) / (n - 1), 880 + Math.abs(lado) * 9, 0.42, lado * 4]
+  if (v === 2) return [45 + (i * 635) / (n - 1), 830 + (i * 420) / (n - 1), 0.55, -8]
+  return [30 + (i * 785) / (n - 1), 880 + Math.abs(lado) * 9, 0.36, (lado * 12) / (n - 1)]
 })
 
 /** entra: clase de entrada; la primera escena no lleva, porque el cuadro 0 es la portada. */
