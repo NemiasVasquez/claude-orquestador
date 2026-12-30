@@ -34,8 +34,8 @@ carpetas que el motor puede leer: no incluyas las que tengan claves. En `secreto
 ## Requisitos del servidor
 
 Linux con Docker 28 o superior, Node 22, Python 3.9, `git`, `cron` y `flock`, unos 5 GB de disco y 4 GB de memoria libres. Además, un
-publicador que atienda `/v1/publicaciones` con su `.env` (`PUBLICADOR_TOKEN` y, para las métricas, `META_PAGE_TOKEN_<CUENTA>`,
-`META_PAGE_ID_<CUENTA>` e `IG_USER_ID_<CUENTA>`). Tres secretos: los dos de Telegram y el de la voz.
+publicador que atienda `/v1/publicaciones` con su `.env` (`PUBLICADOR_TOKEN`). Las métricas usan la página conectada en su panel; si no
+hay, `META_PAGE_TOKEN_<CUENTA>`, `META_PAGE_ID_<CUENTA>` e `IG_USER_ID_<CUENTA>` del `.env`. Tres secretos: los dos de Telegram y el de la voz.
 
 **Modelos:** el equipo escribe con los modelos gratuitos de OpenCode, que comparten un cupo por servidor. Si se agota, el guionista y el
 revisor siguen con Gemini (`GEMINI_API_KEY`, opcional) y esa noche no hay dosier de tendencias. Los ensayos gastan el mismo cupo.

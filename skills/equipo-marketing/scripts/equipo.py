@@ -11,7 +11,8 @@ equipo.py <equipo.json> escuchar          atiende las órdenes del grupo (telegr
 
 Lo que habla con Telegram necesita en el entorno las dos variables que nombra equipo.json (telegram.token y telegram.grupo).
 """
-import json, os, re, sys, urllib.error, urllib.parse, urllib.request, uuid
+import json, os, re, sqlite3, sys, urllib.error, urllib.parse, urllib.request, uuid
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -39,6 +40,13 @@ class Equipo:
             if "=" in linea and not linea.strip().startswith("#"):
                 k, v = linea.split("=", 1)
                 out[k.strip()] = v.strip().strip("\"'")
+        try:  # la página conectada en el panel del publicador manda sobre la del .env
+            with closing(sqlite3.connect(f"{(self.config / 'publicador.db').as_uri()}?mode=ro", uri=True)) as db:
+                token, extra = db.execute("SELECT access_token, extra_json FROM tokens WHERE cuenta=? AND canal='facebook' AND access_token<>''", (self.cuenta,)).fetchone()
+            extra, cta = json.loads(extra), re.sub(r"\W", "_", self.cuenta).upper()
+            out.update({"META_PAGE_TOKEN_" + cta: token, "META_PAGE_ID_" + cta: extra["pageId"], "IG_USER_ID_" + cta: extra.get("igUserId") or ""})
+        except (sqlite3.Error, TypeError, ValueError, KeyError):  # sin base o sin conectar: queda lo del .env
+            pass
         return out
 
     def carpeta(self, id_):

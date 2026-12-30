@@ -1,5 +1,5 @@
 """python3 equipo_test.py"""
-import json, os, socket, sys, tempfile, unittest
+import json, os, socket, sqlite3, sys, tempfile, unittest
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -78,6 +78,18 @@ class Pruebas(unittest.TestCase):
         for tipo, webhook in (("private", ""), ("group", "https://x")):
             with self.assertRaises(SystemExit):
                 con(tipo, webhook)
+
+    def test_entorno_prefiere_la_pagina_del_panel(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.e.config = Path(tmp)
+            (Path(tmp) / ".env").write_text("PUBLICADOR_TOKEN=p\nMETA_PAGE_TOKEN_MIPROYECTO=viejo\n", encoding="utf-8")
+            self.assertEqual(self.e.entorno()["META_PAGE_TOKEN_MIPROYECTO"], "viejo")
+            db = sqlite3.connect(Path(tmp) / "publicador.db")
+            db.execute("CREATE TABLE tokens(cuenta, canal, access_token, extra_json)")
+            db.execute("INSERT INTO tokens VALUES('miproyecto', 'facebook', 'nuevo', '{\"pageId\": \"1\", \"igUserId\": \"2\"}')")
+            db.commit()
+            db.close()
+            self.assertEqual(self.e.entorno(), {"PUBLICADOR_TOKEN": "p", "META_PAGE_TOKEN_MIPROYECTO": "nuevo", "META_PAGE_ID_MIPROYECTO": "1", "IG_USER_ID_MIPROYECTO": "2"})
 
     def test_metricas_sin_red(self):
         def cae(*_a, **_k):
