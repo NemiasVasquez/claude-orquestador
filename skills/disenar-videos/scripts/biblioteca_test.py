@@ -6,6 +6,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 sys.dont_write_bytecode = True
 import biblioteca as b
 
+PEDIR = b.pedir
+
 
 class Pruebas(unittest.TestCase):
     def setUp(self):
@@ -23,9 +25,9 @@ class Pruebas(unittest.TestCase):
             self.assertNotIn(letra * 43, b.guardar(f"iasd_{letra * 43}\n"))
         self.assertEqual(b.TOKEN.read_text(), "iasd_" + "b" * 43)
 
-    def test_solo_las_skills_de_la_lista(self):
-        b.bajar = lambda s: self.fail("no debe pedir nada")
-        for mala in ("../../leads", "asesor-whatsapp", "videos-iasd/../x", ""):
+    def test_no_sale_de_su_carpeta(self):
+        b.pedir = lambda *_: self.fail("no debe pedir nada")
+        for mala in ("../../leads", "videos-iasd/../x", ""):
             with self.assertRaises(SystemExit):
                 b.traer(mala)
 
@@ -34,14 +36,14 @@ class Pruebas(unittest.TestCase):
         with zipfile.ZipFile(zipo, "w") as z:
             z.writestr("humanizar-texto/SKILL.md", "hola")
             z.writestr("../fuera.txt", "no")
-        b.bajar = lambda s: zipo.getvalue()
+        b.pedir = lambda *_: zipo.getvalue()
         self.assertEqual((b.traer("humanizar-texto") / "SKILL.md").read_text(), "hola")
         self.assertFalse((self.dir / "fuera.txt").exists())
 
     def test_sin_token(self):
         os.environ.pop("IPOOL23_TOKEN", None)
         with self.assertRaises(SystemExit):
-            b.bajar("videos-iasd")
+            PEDIR("/tree", "la lista")
 
 
 unittest.main()
