@@ -43,6 +43,14 @@ test('el menú dice qué puede abrir, y el revisor ve lo que se lee', () => {
   assert.equal(enToma({ plantilla: 'chat', mensajes: ['Hola', 'Qué tal'] }), 'Hola · Qué tal'); assert.equal(enToma({ plantilla: 'portada' }), '')
   assert.deepEqual(Object.keys(biblioteca(marca, imgs, { carpeta: '/b' }).imagenes), Object.keys(imgs))
 })
+test('el pie nunca queda vacío: pasan los productos del video que no están en la escena', () => {
+  const fila = (e) => /for\(let j=0;j<5;j\+\+\) pieza\((\[.*?\])/.exec(e.lienzo)?.[1]
+  const r = armar([{ ...muestra('versus', 'n'), elementos: ['E1', 'E2'] }, { ...muestra('precio', 'n'), elementos: ['E1'] }, { ...muestra('buscador', 'n'), elementos: ['E3'] }, muestra('lista', 'n'), muestra('chat', 'n'), fin('n')], 'n')
+  const todos = '["s_E1","s_E2","s_E3"]'
+  assert.deepEqual(r.map(fila), [todos, '["s_E2","s_E3"]', undefined, todos, undefined, todos]) // con uno solo libre, pasan todos
+  assert.match(r[3].lienzo, /for\(const q of \["E1","E2","E3"\]\)/) // la escena sin imágenes también las prepara
+  assert.equal(fila(armar([{ ...muestra('foto', 'h'), imagenes: ['F1'] }, fin('h')])[1]), undefined)
+})
 test('cada ventana entra cuando la voz la nombra, en orden', () => {
   const [a, b, c] = entradas(['Precios', 'Escáner', 'Otra'], 'Este mes no paramos: precios en soles y también un escaner nuevo')
   assert.equal(a, 0.3); assert.ok(Math.abs(b - 50 / 15.5) < 0.3, String(b)); assert.ok(c >= b + 0.35)

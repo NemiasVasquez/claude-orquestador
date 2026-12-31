@@ -32,6 +32,9 @@ const FONDOS = [
   (c, f) => `pasillo(${CENTRO},1080,${n2(f * 2)},{c:'${c}',v:.9}); ${motas(c, f, 30)}`,
   (c, f) => `for(let i=0;i<4;i++) ${mancha(c, '540+Math.cos(T*1.1+i*1.7)*460', '1080+Math.sin(T*.9+i*2.3)*560', 620, f)} ${motas(c, f, 40)}`
 ]
+/** Fila de productos que pasa por el pie: el tercio de abajo no lleva texto, pero no queda vacío, y une una escena con la siguiente. */
+const FILA = ['versus', 'abanico', 'carrusel', 'lupa', 'lista', 'precio', 'barras', 'comenta', 'fichas'] // las demás tomas ya llegan abajo
+const fila = (ids, i) => `for(let j=0;j<5;j++) pieza(${J(ids)}[(j+${i})%${ids.length}],((j*330+3300-T*70)%1650)-240,1800+Math.sin(T*1.3+j*2)*16,250,Math.sin(T*.9+j*1.7)*.07);`
 const letra = (l, x, y, k, t) => `con(${x},${y},rebo(${t},.4),()=>{ circ(0,0,62,'${k.acento}'); esc('${l}',0,30,84,'${k.sobre}',900,'center') });`
 
 const llano = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -122,7 +125,7 @@ export const TOMAS = {
   },
   precio: {
     en: 'n', imgs: [1, 1], tonos: ['fuerte', 'claro', 'oscuro'], pide: [textos('numero', 1, 1, 14)], uso: '1 elemento que gira y su "numero" (una cifra con marcador) como etiqueta de precio',
-    dibuja: ({ ids: [id], numero }, k) => ({ alto: 120, lienzo: `${brillo(CENTRO, 1130, 780, k.fondo === k.fuerte ? '#ffffff' : k.acento, 0.45)} {const u=sal(pr(.05,.7)), a=(1-u)*3.6+Math.sin(T*1.1)*.16; g.save(); g.translate(${CENTRO},1140); g.transform(Math.max(.05,Math.abs(Math.cos(a))),Math.sin(a)*.1,0,1,0,0); pieza('${id}',0,0,480,-.03); g.restore()} g.save(); g.translate(${CENTRO - 540},0); chip([[${J(numero[0])},.75]],690,{c:'${k.acento}',t:'${k.sobre}',z:128}); g.restore()`, efectos: [{ tipo: 'golpe', t: 0.75 }], frente: `chispas(${CENTRO},680,.35,.75,{c:'${k.fuerte}',luz:'${k.tonos[3]}'})` })
+    dibuja: ({ ids: [id], numero }, k) => ({ alto: 120, lienzo: `${brillo(CENTRO, 1130, 780, k.fondo === k.fuerte ? '#ffffff' : k.acento, 0.45)} {const u=sal(pr(.05,.7)), a=(1-u)*1.5+Math.sin(T*1.1)*.16; g.save(); g.translate(${CENTRO},1140); g.transform(Math.max(.05,Math.abs(Math.cos(a))),Math.sin(a)*.1,0,1,0,0); pieza('${id}',0,0,480,-.03); g.restore()} g.save(); g.translate(${CENTRO - 540},0); chip([[${J(numero[0])},.75]],690,{c:'${k.acento}',t:'${k.sobre}',z:128}); g.restore()`, efectos: [{ tipo: 'golpe', t: 0.75 }], frente: `chispas(${CENTRO},680,.35,.75,{c:'${k.fuerte}',luz:'${k.tonos[3]}'})` })
   },
   barras: {
     en: 'n', imgs: [2, 3], tonos: ['claro', 'oscuro'], uso: '2 o 3 elementos de precios distintos: sus precios crecen como barras; revela la respuesta',
@@ -183,6 +186,7 @@ const aLista = (v) => (v == null || v === '' ? [] : Array.isArray(v) ? v : [Stri
 /** es: escenas del guionista. imgs: { E1, F1… } con archivo y, en las fotos, foto: true. texto(t, qué, largo) revisa y resuelve cada texto. */
 export function armarTomas(es, imgs, { marca, modo, texto, precio, dir, usadas = [], dia = 0 }) {
   const vistas = new Set(), campo = campoDe(modo)
+  const productos = [...new Set(es.flatMap((e) => (Array.isArray(e[campo]) ? e[campo] : [])))].filter((id) => Object.hasOwn(imgs, id) && !imgs[id].foto)
   let antes = ''
   return es.map((e, i) => {
     const n = `escena ${i + 1}`, t = Object.hasOwn(TOMAS, e.plantilla) && TOMAS[e.plantilla].en.includes(modo) ? TOMAS[e.plantilla] : falla(`toma desconocida "${e.plantilla}": usa ${dela(modo).map(([k]) => k).join(', ')}`)
@@ -206,11 +210,12 @@ export function armarTomas(es, imgs, { marca, modo, texto, precio, dir, usadas =
     antes = tono === 'ola' ? 'fuerte' : tono // la ola termina del color de la marca
     const k = { ...colores(marca, tono), primera: i === 0, dir, voz: String(e.voz ?? '') }
     if (t.cierra) k.cierre = marca.cierre(nombreFondo(marca, k.fondo))
-    const a = t.dibuja(d, k), slabs = ids.filter((_, j) => !cs[j].foto)
+    const a = t.dibuja(d, k), otros = productos.filter((id) => !ids.includes(id)), abajo = FILA.includes(e.plantilla) ? (otros.length > 1 ? otros : productos) : []
+    const slabs = [...new Set([...ids.filter((_, j) => !cs[j].foto), ...abajo])]
     const montar = slabs.length ? `for(const q of ${J(slabs)}) if(!IMG['s_'+q]){ const i=IMG[q], c=document.createElement('canvas'), o=c.getContext('2d'), w=608, h=Math.min(860,Math.round(w*i.height/i.width)); c.width=640; c.height=h+126; o.fillStyle='${k.claro}'; o.fillRect(0,0,640,h+126); o.fillStyle='${k.fuerte}'; o.fillRect(16,16,608,78); o.fillStyle='${k.sobreFuerte}'; o.textAlign='center'; o.font='900 46px "${familia(marca)}"'; o.fillText(${J(String(marca.nombre ?? dir).toUpperCase())},320,71,570); const s=Math.min(608/i.width,h/i.height); o.drawImage(i,320-i.width*s/2,110+(h-i.height*s)/2,i.width*s,i.height*s); IMG['s_'+q]=c }` : ''
     return {
       fondo: k.fondo, transicion: i ? ['corte', 'circulo', 'corte', 'sube', 'corte', 'desliza'][(i + dia) % 6] : 'corte',
-      lienzo: `${montar} ${PIEZA} L('${k.fondo}')(); camViva([${a.efectos.filter((x) => x.tipo === 'golpe').map((x) => x.t)}],.05); ${FONDOS[(i + dia) % FONDOS.length](String(rgb(k.fondo === k.fuerte ? '#ffffff' : k.fuerte)), k.fondo === k.oscuro ? 0.42 : 0.5)} ${a.lienzo}`, ...(a.frente ? { frente: a.frente } : {}),
+      lienzo: `${montar} ${PIEZA} L('${k.fondo}')(); camViva([${a.efectos.filter((x) => x.tipo === 'golpe').map((x) => x.t)}],.05); ${FONDOS[(i + dia) % FONDOS.length](String(rgb(k.fondo === k.fuerte ? '#ffffff' : k.fuerte)), k.fondo === k.oscuro ? 0.42 : 0.5)} ${abajo.length ? fila(abajo.map((id) => `s_${id}`), i) : ''} ${a.lienzo}`, ...(a.frente ? { frente: a.frente } : {}),
       html: (lineas.length ? titulo(lineas, k, { alto: a.alto, px: a.px }) : '') + (a.html ?? ''), efectos: [{ tipo: i ? 'aire' : 'golpe', t: 0, vol: 0.7 }, ...a.efectos]
     }
   })

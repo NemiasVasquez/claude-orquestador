@@ -79,11 +79,33 @@ Ningún video hecho con la biblioteca se entrega sin pasar las tres. La aprobaci
   tamaño al que se ven: capturas de la web con `deviceScaleFactor: 3`. Mira varios cuadros del MP4 **a tamaño real**; en la hoja reducida no se nota.
 - **Nada vacío:** el tercio de abajo no lleva texto, pero sí algo de la historia (un teclado, más cartas, la página entera). Ningún corte empieza en
   blanco: adelanta la entrada (`pr(-.15,…)`) para que el primer cuadro ya tenga algo.
-- Movimientos muy rápidos: `biblioteca.muestras: 8` alisa el barrido.
+- **Nada en rayas:** un desplazamiento de más de media pantalla en menos de medio segundo, o una carta que gira muy rápido, se ve en franjas aunque
+  suban las muestras. Entre dos pantallas usa un fundido de 0,3 s con 60-90 px de recorrido; una página baja a unos 230 px por segundo. En lo demás,
+  `biblioteca.muestras: 8` o `10` alisa el barrido (más muestras, más tarda). `--fotos` no enseña las rayas: pinta la escena dudosa con `tramo.mjs`.
 
 **Al terminar**
 - El motor aparta el video como `9x16-rechazado.mp4` si queda quieto más de 1,5 s o tiene un cuadro en blanco (`ritmo.mjs`, sirve también suelto).
   Los videos de iPool23 dan cero tramos quietos.
 - El motor repite la toma de voz si varias frases empiezan con una muletilla («je», «eh»): pasa cuando la voz lee la marca de pausa. Whisper no las
   escribe, así que una transcripción limpia no prueba nada: **escucha el inicio de las frases**.
-- Mira la hoja del MP4 final, no la de `--fotos`, y mide el volumen (−14 LUFS).
+- Corre `revisar.mjs` sobre el MP4 final: mide ritmo, volumen (−14 LUFS), formato y peso, y deja `hoja-*.jpg` y `nitidez-*.jpg`. **Míralas todas.** Las
+  medidas pueden dar bien con cartas en rayas, solapes o media pantalla vacía; así pasó dos veces.
+- Si corriges algo, se rinde y se revisa de nuevo entero. Lo que ya le gustó a la persona no se toca.
+
+### El orden, con sus comandos
+
+Desde el proyecto; `$R` es `scripts/reel` de esta skill y `$V`, la carpeta `<salida>/<id>`.
+
+| Paso | Comando | Se sigue cuando |
+|---|---|---|
+| 1. Concepto y lista de planos | (leer la biblioteca y sus vistas) | Un protagonista une todas las escenas |
+| 2. Voz | `node $R/reel.mjs guion.mjs <salida> --fotos` | Las frases empiezan limpias, sin muletillas |
+| 3. Tiempos por palabra | `python $R/tiempos.py $V/voz tiempos.json` | El guion ata cada entrada a su palabra |
+| 4. Hoja densa | `node $R/reel.mjs guion.mjs <salida> --fotos --cada=0.5` | Sin vacíos, solapes ni textos de menos de 0,7 s |
+| 5. Tramos rápidos | `node $R/tramo.mjs $V/reel.html <escena> <desde> <hasta> 0.1 hoja.jpg` | Sin rayas |
+| 6. Video | `node $R/reel.mjs guion.mjs <salida>` | El motor no lo aparta |
+| 7. Revisión final | `node $R/revisar.mjs $V/9x16.mp4` | Medidas en orden **y** todas las hojas miradas |
+| 8. Aprobación | Se envía a la persona | La persona lo aprueba; recién ahí se programa |
+
+La voz se guarda por carpeta de salida: con otra carpeta se graba una toma nueva y los tiempos ya no coinciden. Repite en la misma, o copia `voz/`.
+`tiempos.py` necesita `pip install faster-whisper`.
