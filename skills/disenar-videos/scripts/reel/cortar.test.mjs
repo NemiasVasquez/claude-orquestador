@@ -17,3 +17,8 @@ test("si las pausas no cuadran con el texto, pide otra toma", () => {
   assert.equal(cortar(toma(0.3, 1, 4), [10, 10]), null);
   assert.equal(cortar(new Int16Array(16000), [10]), null);
 });
+test("una pausa larga dentro de una escena no roba el corte de la siguiente", () => {
+  // Caso real: «La tuya vale 76 soles. La otra, 61.» hacía una pausa mayor que la que separa las dos últimas escenas.
+  const r = cortar(toma(2.6, 0.9, 2.1, 0.6, 0.75, 0.8, 2.3, 0.4, 1.8), [52, 45, 42, 44]);
+  assert.ok(Math.abs(r[1][1] - 7.07) < 0.05 && Math.abs(r[2][1] - 10.17) < 0.05, JSON.stringify(r));
+});
