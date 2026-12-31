@@ -50,7 +50,7 @@ cuánto). Transiciones: `corte`, `sube`, `desliza`, `circulo`, `funde`. Muestra:
 
 **Antes de diseñar un reel, trae la [biblioteca de iPool23](referencias/biblioteca-externa.md)** con `scripts/biblioteca.py` y el token de quien
 trabaja: sus componentes, música y efectos se dibujan dentro del guion (`biblioteca`, `lienzo` y `frente`). Sin token, sigue con este motor y
-dilo en la entrega. **Con ella, cada video pasa su «Revisión en tres momentos»: antes, durante y al terminar.** Nunca uses el token de otra persona ni copies la biblioteca a un repo.
+dilo en la entrega. **Con ella, cada video pasa su «Revisión en tres momentos»: antes, durante y al terminar, en el orden y con los comandos de su tabla.** Nunca uses el token de otra persona ni copies la biblioteca a un repo.
 
 ## Configuración del proyecto (obligatoria)
 
@@ -116,7 +116,8 @@ referencia aprobado, no sirve.
 - [ ] La voz dice lo mismo que se ve, pronuncia bien la marca y las cifras, y el subtítulo va a su ritmo.
 - [ ] El gancho se lee antes de los 2 s y el CTA con la URL queda sostenido al final.
 - [ ] El clip real no muestra datos de terceros.
-- [ ] El MP4 es 1080×1920, 30 fps, H.264 + AAC, `faststart`.
+- [ ] Nada pixelado, en rayas ni medio vacío, mirando a tamaño real las hojas que deja `node scripts/reel/revisar.mjs <video.mp4>`.
+- [ ] El MP4 es 1080×1920, 30 fps, H.264 + AAC, `faststart` (lo mide el mismo comando, con el volumen y el peso).
 - [ ] El `copy.txt` incluye la música sugerida y el aviso legal, y `python $S/scripts/utm.py revisar <dominio> <copy.txt o post.json>` dice `UTM en orden`.
 
 ## Referencias

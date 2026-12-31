@@ -30,6 +30,7 @@ paso "Adaptadores de agentes" adaptadores_ok
 paso "Skills: frontmatter, enlaces y rutas" node scripts/verificar-skills.js
 paso "Motor de reels: cortes de voz" node --test skills/disenar-videos/scripts/reel/cortar.test.mjs
 paso "Motor de reels: tramos quietos y destellos" node --test skills/disenar-videos/scripts/reel/ritmo.test.mjs
+paso "Motor de reels: revisión final" node --test skills/disenar-videos/scripts/reel/revisar.test.mjs
 paso "Motor de reels: tono de la voz" node --test skills/disenar-videos/scripts/reel/tono.test.mjs
 paso "Motor de reels: cuenta de Google" node skills/disenar-videos/scripts/reel/cuenta-google.test.mjs
 paso "Equipo de marketing: plantillas" node --test skills/equipo-marketing/scripts/plantillas.test.mjs
