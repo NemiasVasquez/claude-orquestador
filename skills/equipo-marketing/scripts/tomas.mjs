@@ -22,11 +22,13 @@ const titulo = (lineas, k, { px = 150, y = 440, alto = 230 } = {}) => {
 const cabe = (codigo, y, s = 0.84) => `g.save(); g.translate(${CENTRO},${y}); g.scale(${s},${s}); g.translate(-540,-${y}); ${codigo}; g.restore();`
 const brillo = (x, y, r, color, a) => `{const q=g.createRadialGradient(${x},${y},0,${x},${y},${r}); q.addColorStop(0,'rgba(${rgb(color)},${a})'); q.addColorStop(1,'rgba(${rgb(color)},0)'); g.fillStyle=q; g.fillRect(0,0,W,H)}`
 const PIEZA = "const pieza=(k,x,y,w,ro,e=1)=>con(x,y,e,()=>{ const i=IMG[k], h=Math.min(w*i.height/i.width,w*1.55); som(56,30,.42); rr(-w/2,-h/2,w,h,w*.07,'#fff'); sins(); foto(k,-w/2,-h/2,w,h,w*.07,{zy:0}) },ro);"
-/** Fondo con vida detrás de cada toma: ningún tramo puede quedar quieto. Tres distintos, que se turnan. c: color; f: fuerza. */
+/** Fondo con vida detrás de cada toma: ningún tramo puede quedar quieto. Tres distintos, que se turnan. c: color; f: fuerza. Todo con degradado: los bordes duros y los cuadraditos se ven pixelados. */
+const mancha = (c, x, y, r, a) => `{const x=${x},y=${y},r=${r},q=g.createRadialGradient(x,y,0,x,y,r); q.addColorStop(0,'rgba(${c},'+${a}+')'); q.addColorStop(1,'rgba(${c},0)'); g.fillStyle=q; g.fillRect(x-r,y-r,2*r,2*r)}`
+const motas = (c, f, n) => `for(let i=0;i<${n};i++) ${mancha(c, '((azar(i)*1300+T*90*(.4+azar(i*7)))%1300)-110', 'azar(i*5)*H+Math.sin(T*1.2+i)*30', '8+azar(i*3)*16', `(${f}*(.4+.6*azar(i*9))).toFixed(2)`)}`
 const FONDOS = [
-  (c, f) => `for(let i=0;i<9;i++){ const m=(i+.5)/9*2-1, h=560*Math.sqrt(1-m*m*.8)*(1+.22*Math.sin(i*2.3+T*2.4)), y=1080+Math.sin(i*1.7+T*2.1)*110, q=g.createLinearGradient(0,y-h,0,y+h); q.addColorStop(0,'rgba(${c},0)'); q.addColorStop(.5,'rgba(${c},'+(${f}*(1-m*m*.5)).toFixed(2)+')'); q.addColorStop(1,'rgba(${c},0)'); g.fillStyle=q; g.fillRect(i*120-.5,y-h,121,h*2) }`,
-  (c, f) => `pasillo(${CENTRO},1080,${n2(f * 2)},{c:'${c}',v:.9}); polvo(30,${f},{c:'${c}',v:90});`,
-  (c, f) => `for(let i=0;i<4;i++){ const x=540+Math.cos(T*1.1+i*1.7)*460, y=1080+Math.sin(T*.9+i*2.3)*560, q=g.createRadialGradient(x,y,0,x,y,520); q.addColorStop(0,'rgba(${c},${f})'); q.addColorStop(1,'rgba(${c},0)'); g.fillStyle=q; g.fillRect(-90,-90,W+180,H+180) } polvo(46,${f},{c:'${c}',v:110});`
+  (c, f) => `{const q=g.createRadialGradient(${CENTRO},1080,0,${CENTRO},1080,1400); q.addColorStop(0,'rgba(${c},${n2(f * 0.42)})'); q.addColorStop(1,'rgba(${c},0)'); g.fillStyle=q; for(let i=0;i<14;i++) for(const h of [.15,.09,.04]){ const a=i/14*6.283+T*.4+Math.sin(i*2.1)*.13; g.beginPath(); g.moveTo(${CENTRO},1080); g.lineTo(${CENTRO}+Math.cos(a-h)*1400,1080+Math.sin(a-h)*1400); g.lineTo(${CENTRO}+Math.cos(a+h)*1400,1080+Math.sin(a+h)*1400); g.fill() }}`,
+  (c, f) => `pasillo(${CENTRO},1080,${n2(f * 2)},{c:'${c}',v:.9}); ${motas(c, f, 30)}`,
+  (c, f) => `for(let i=0;i<4;i++) ${mancha(c, '540+Math.cos(T*1.1+i*1.7)*460', '1080+Math.sin(T*.9+i*2.3)*560', 620, f)} ${motas(c, f, 40)}`
 ]
 const letra = (l, x, y, k, t) => `con(${x},${y},rebo(${t},.4),()=>{ circ(0,0,62,'${k.acento}'); esc('${l}',0,30,84,'${k.sobre}',900,'center') });`
 

@@ -21,12 +21,14 @@ export function guionesBiblioteca(b, escenas) {
     .replace(/\bAZ=\[[^\]]*\]/, (s) => (b.colores?.tonos ? `AZ=${JSON.stringify(b.colores.tonos)}` : s));
   const capas = escenas.map((e) => `[()=>{${e.lienzo ?? ""}},()=>{${e.frente ?? ""}}]`).join(",\n");
   return [...codigo, `{
-  const ESCENAS=[${capas}], N=${b.muestras ?? 4}, aux=Object.assign(document.createElement("canvas"),{width:W,height:H}), a2=aux.getContext("2d");
+  const ESCENAS=[${capas}], aux=Object.assign(document.createElement("canvas"),{width:W,height:H}), a2=aux.getContext("2d");
+  const suma=Object.assign(document.createElement("canvas"),{width:W,height:H}).getContext("2d",{colorType:"float16"}); // en 8 bits, promediar escalona los degradados
   window.cargarBiblioteca=async()=>{ for(const [k,u] of Object.entries(${cadena(b.imagenes ?? {})})){ const i=new Image(); i.src=u; await i.decode(); IMG[k]=i } };
   // Varios instantes por cuadro: el movimiento sale barrido, como en una cámara.
-  window.pintar=(canvas,escena,frente,t)=>{ const x=canvas.getContext("2d"); x.globalCompositeOperation="source-over"; x.globalAlpha=1; x.clearRect(0,0,W,H);
-    for(let s=0;s<N;s++){ T=t+s/N*.6/30; g=a2; g.setTransform(1,0,0,1,0,0); g.globalAlpha=1; g.clearRect(0,0,W,H); g.save(); ESCENAS[escena][frente](); g.restore();
-      x.globalCompositeOperation=frente?"lighter":"source-over"; x.globalAlpha=frente?1/N:1/(s+1); x.drawImage(aux,0,0) } };
+  window.pintar=(canvas,escena,frente,t)=>{ const x=suma, N=window.MUESTRAS ?? ${b.muestras ?? 4}; x.globalCompositeOperation="source-over"; x.globalAlpha=1; x.clearRect(0,0,W,H);
+    for(let s=0;s<N;s++){ T=t+s/N*.6/30; g=a2; g.setTransform(1,0,0,1,0,0); g.imageSmoothingQuality="high"; g.globalAlpha=1; g.clearRect(0,0,W,H); g.save(); ESCENAS[escena][frente](); g.restore();
+      x.globalCompositeOperation=frente?"lighter":"source-over"; x.globalAlpha=frente?1/N:1/(s+1); x.drawImage(aux,0,0) }
+    const c=canvas.getContext("2d"); c.globalCompositeOperation="copy"; c.drawImage(suma.canvas,0,0) };
 }`].map((c) => `<script>${c.replaceAll("</script", "<\\/script")}</script>`).join("\n");
 }
 
