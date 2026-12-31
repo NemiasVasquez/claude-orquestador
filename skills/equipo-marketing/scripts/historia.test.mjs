@@ -32,6 +32,7 @@ test('rechaza cifras que nadie escribió, enlaces, orden y repeticiones', () => 
   for (const [p, motivo] of [
     [con(2, { numero: '5000' }), /no está en la historia/], [con(1, { voz: 'Somos 200 personas felices.' }), /no está en la historia/], [con(3, { voz: 'Entra a www.x.com' }), /enlace/],
     [con(0, { plantilla: 'frase' }), /portada/], [con(4, { plantilla: 'frase' }), /cierre/], [con(1, { imagenes: ['F9'] }), /no existe/], [con(2, { imagenes: ['F1'] }), /repite/],
+    [(() => { const p = bueno(); [p.escenas[1], p.escenas[2]] = [p.escenas[2], p.escenas[1]]; return p })(), /después del último/],
     [con(1, { titular: ['Una línea demasiado larga'] }), /16 caracteres/], [con(1, { voz: '' }), /falta/]
   ]) assert.throws(() => armar(p), motivo, JSON.stringify(motivo.source))
 })

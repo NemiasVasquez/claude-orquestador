@@ -92,7 +92,7 @@ const ancho = (s) => s.length + (s.match(/[mw]/gi)?.length ?? 0) * 0.5
 
 export function titular(marca, lineas, resaltada, tinta, primera, { y = 300, alto = 400 } = {}) {
   const largo = Math.max(...lineas.map((l, i) => ancho(l) + (i === resaltada ? 1 : 0)))
-  const cuerpo = Math.floor(Math.min(176, 740 / (marca.anchoLetra * largo), alto / lineas.length))
+  const cuerpo = Math.floor(Math.min(176, 730 / (marca.anchoLetra * largo), alto / lineas.length))
   return `<h1 style="left:120px;top:${y}px;font-size:${cuerpo}px;color:${tinta}">${lineas.map((l, i) =>
     `<span class="${i === resaltada ? 'caja ' : ''}${primera ? (i === resaltada ? 'm-late' : '') : 'm-golpe'}" style="--t:${primera ? 1 : i * 0.12}s">${esc(l)}</span>`).join('<br>')}</h1>`
 }
