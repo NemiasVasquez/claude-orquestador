@@ -49,7 +49,8 @@ export default {
   textos ni piezas oscuras.
 - Con `musica` se usan su música y sus efectos grabados; los `efectos` del guion conservan sus nombres.
 - Voz, subtítulos, zona segura, volumen y controles siguen siendo los de `reel.mjs`.
-- Ejemplo completo: `equipo-marketing/scripts/vivo.mjs`.
+- **Usa sus componentes para armar la escena, no de adorno:** poner sus fondos y brillos sobre una misma maqueta deja videos repetitivos. Cada escena,
+  otra composición. Ejemplos: `equipo-marketing/scripts/tomas.mjs`.
 
 ## Límites
 

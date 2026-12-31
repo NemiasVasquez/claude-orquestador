@@ -1,6 +1,7 @@
 // Videos a pedido: convierte la historia que una persona escribió en el panel en escenas para el motor de reels. El agente elige qué contar
 // y cómo decirlo; el diseño sale de aquí y de la marca. Toda cifra tiene que estar en lo que escribió la persona.
 import { capa, esc, titular } from './plantillas.mjs'
+import { armarTomas, enToma, menu } from './tomas.mjs'
 
 const falla = (m) => { throw new Error(m) }
 const LETRAS_POR_SEGUNDO = 12 // lo que rinde la voz de la marca, con sus pausas
@@ -10,8 +11,9 @@ const Y0 = 850
 
 const cifras = (t) => (String(t).match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replace(/[.,](?=\d{3}(?!\d))/g, ''))
 
-export function encargo(ped, cfg, { elementos, marca, segundos }) {
+export function encargo(ped, cfg, { elementos, marca, segundos, usadas = [] }) {
   const max = segundos * LETRAS_POR_SEGUNDO
+  if (marca.vivo) return encargoTomas(cfg, { elementos, segundos, max, usadas })
   return `Eres guionista de videos de ${cfg.marca.nombre}: ${cfg.marca.descripcion}. Lee historia.json: es lo que escribió su dueño y la única fuente de hechos. Escribe UN video vertical de unos ${segundos} segundos en ${cfg.marca.idioma}, para ${cfg.marca.publico}. Es una historia real contada con cariño, no un anuncio.
 
 Responde solo con un JSON, sin explicación:
@@ -38,6 +40,29 @@ Reglas:
 ${(cfg.marca.reglas ?? []).map((r) => `- ${r}\n`).join('')}- El mensaje final de historia.json tiene que quedar dicho en las dos últimas escenas.
 - Caption: de 100 a 600 caracteres, cercano, con una pregunta al final que se responda fácil; sin enlaces ni hashtags (se agregan solos).`
 }
+
+/** Con la biblioteca: cada escena es una toma distinta de tomas.mjs. */
+const encargoTomas = (cfg, { elementos, segundos, max, usadas }) => `Eres guionista y director de videos de ${cfg.marca.nombre}: ${cfg.marca.descripcion}. Lee historia.json: es lo que escribió su dueño y la única fuente de hechos. Escribe UN video vertical de unos ${segundos} segundos en ${cfg.marca.idioma}, para ${cfg.marca.publico}. Es una historia real contada con cariño, no un anuncio.
+
+Primero decide qué tiene que sentir quien mira y qué hilo une todo. Después elige para cada momento la toma que mejor lo muestra: el inicio en una página vacía, la gente en un chat, los lugares en un mapa, lo logrado en ventanas, la emoción en una sola palabra. Cada toma se usa UNA sola vez.
+
+Responde solo con un JSON, sin explicación:
+{"concepto":"una frase: el hilo del video","escenas":[{"plantilla":"nombre de la toma","titular":["línea 1","línea 2"],"imagenes":["F1"],"voz":"…"}],"caption":"…"}
+A cada escena agrégale los campos que pide su toma.
+
+Tomas:
+${menu('h', usadas)}
+
+Imágenes: las que empiezan con F son fotos y capturas de la historia, con su descripción en historia.json; úsalas en el momento que cuentan. Las que empiezan con E (${Object.keys(elementos).filter((k) => k[0] === 'E').join(', ') || 'ninguna'}) son del catálogo y solo acompañan: no digas cuáles son.
+
+Reglas:
+- De ${segundos < 25 ? '4 a 5' : segundos < 40 ? '6 a 8' : '8 a 11'} escenas, en orden de fechas: del comienzo a hoy y, al final, el agradecimiento. Cuenta el año entero, no solo un mes.
+- Titular: 1 o 2 líneas de hasta 18 caracteres; se entiende sin sonido. No repite lo que ya dicen los otros textos de la toma.
+- Voz: hasta 120 caracteres por escena y entre ${Math.round(max * 0.72)} y ${max} en total. Frases cortas y completas, como habla la gente, en primera persona del plural. Dentro de una escena no repitas palabras. No leas el titular tal cual ni describas lo que hace la animación.
+- Escribe solo cifras y fechas que estén en historia.json, sin redondearlas ni sumarlas. Si allá dice «más de», dilo también.
+- No inventes hechos, personas, premios ni emociones ajenas. En "chat" escribe mensajes corrientes, sin nombres. No prometas nada que historia.json no prometa.
+${(cfg.marca.reglas ?? []).map((r) => `- ${r}\n`).join('')}- El mensaje final de historia.json tiene que quedar dicho en las dos últimas escenas.
+- Caption: de 100 a 600 caracteres, cercano, con una pregunta al final que se responda fácil; sin enlaces ni hashtags (se agregan solos).`
 
 export const revision = (cfg, texto, caption) => `Eres revisor. Este es el guion de un video de ${cfg.marca.nombre}, hecho a partir de historia.json, que escribió su dueño.
 
@@ -76,11 +101,9 @@ const tiempo = (fecha, n, total, tinta, fondo, cifra) => `<div data-decorativo s
   <div class="m-pop" style="position:absolute;left:120px;top:300px;padding:0 28px;height:74px;line-height:74px;border-radius:99px;font-size:42px;white-space:nowrap;background:${tinta};color:${fondo};--t:.05s">${esc(fecha)}</div>`
 
 /** p: propuesta del guionista. imgs: { E1, F1… } con archivo y, en las fotos, foto: true. Devuelve lo mismo que construir(). */
-export function construirHistoria(p, imgs, { marca, textos, pedido, segundos }) {
+export function construirHistoria(p, imgs, { marca, textos, pedido, segundos, dir, usadas, dia }) {
   const es = p.escenas ?? [], [min, max] = segundos < 25 ? [4, 6] : segundos < 40 ? [5, 9] : [7, 12]
   if (es.length < min || es.length > max) falla(`el video lleva de ${min} a ${max} escenas`)
-  if (es[0].plantilla !== 'portada') falla('la primera escena es "portada"')
-  if (es.at(-1).plantilla !== 'cierre') falla('la última escena es "cierre"')
   const conocidas = new Set(cifras([pedido.tema, pedido.contexto, pedido.cierre, ...pedido.fotos.map((f) => f.texto)].join('\n')))
   const limpio = (t, que, largo) => {
     const s = textos.texto(t).trim()
@@ -89,6 +112,12 @@ export function construirHistoria(p, imgs, { marca, textos, pedido, segundos }) 
     if (rara) falla(`${que}: "${rara}" no está en la historia; usa solo sus cifras`)
     return s
   }
+  if (marca.vivo) {
+    const tomas = armarTomas(es, imgs, { marca, modo: 'h', texto: limpio, dir, usadas, dia })
+    return terminar(es.map((e, i) => ({ id: `e${i + 1}`, dur: 2.4, voz: limpio(e.voz, `escena ${i + 1}, voz`, 130), ...tomas[i] })))
+  }
+  if (es[0].plantilla !== 'portada') falla('la primera escena es "portada"')
+  if (es.at(-1).plantilla !== 'cierre') falla('la última escena es "cierre"')
   const hitos = es.filter((e) => e.plantilla === 'hito').length
   if (es.findLastIndex((e) => e.plantilla === 'hito') > es.findIndex((e) => e.plantilla === 'cifra') && es.some((e) => e.plantilla === 'cifra')) falla('las escenas "cifra" (cómo está hoy) van después del último "hito"')
   let hito = 0, antes = []
@@ -131,15 +160,19 @@ export function construirHistoria(p, imgs, { marca, textos, pedido, segundos }) 
     } else html = titulo() + imagenes(marca, cs, { quieto: primera })
     return { id: `e${i + 1}`, dur: 2.4, fondo, transicion: i ? ['desliza', 'circulo', 'sube', 'funde'][(i - 1) % 4] : 'corte', voz, html, efectos: [{ tipo: i ? 'aire' : 'golpe', t: 0, vol: 0.7 }, ...efectos] }
   })
-  const voz = escenas.map((e) => e.voz).join(' '), tope = segundos * LETRAS_POR_SEGUNDO
-  if (voz.length < tope * 0.65 || voz.length > tope * 1.08) falla(`la voz suma ${voz.length} caracteres; tiene que quedar entre ${Math.round(tope * 0.72)} y ${tope}`)
-  const caption = limpio(p.caption ?? '', 'caption', 700)
-  if (caption.length < 80 || !caption.includes('?')) falla('el caption lleva al menos 80 caracteres y una pregunta')
-  return { escenas, voz, caption }
+  return terminar(escenas)
+
+  function terminar(escenas) {
+    const voz = escenas.map((e) => e.voz).join(' '), tope = segundos * LETRAS_POR_SEGUNDO
+    if (voz.length < tope * 0.65 || voz.length > tope * 1.08) falla(`la voz suma ${voz.length} caracteres; tiene que quedar entre ${Math.round(tope * 0.72)} y ${tope}`)
+    const caption = limpio(p.caption ?? '', 'caption', 700)
+    if (caption.length < 80 || !caption.includes('?')) falla('el caption lleva al menos 80 caracteres y una pregunta')
+    return { escenas, voz, caption }
+  }
 }
 
 /** Lo que se lee en cada escena además del titular, para el revisor. */
-export const enHistoria = (e) => [e.fecha, e.numero && `${e.numero} ${e.unidad ?? ''}`, ...(e.items ?? []), (e.imagenes ?? []).length && `imágenes ${e.imagenes.join(', ')}`].filter(Boolean).join(' · ')
+export const enHistoria = (e) => enToma(e) || [e.fecha, e.numero && `${e.numero} ${e.unidad ?? ''}`, ...(e.items ?? []), (e.imagenes ?? []).length && `imágenes ${e.imagenes.join(', ')}`].filter(Boolean).join(' · ')
 
 /** La historia no muestra precios: el aviso legal queda sin esa frase, y el enlace va a la portada de la web. */
 export const paraPublicar = (cfg, web) => ({ cfg: { ...cfg, marca: { ...cfg.marca, descargo: (cfg.marca.descargo ?? '').replace(/[^.]*\bprecios?\b[^.]*\.\s*/gi, '') } }, coleccion: { url: new URL('/', web).href } })

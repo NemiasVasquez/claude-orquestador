@@ -46,7 +46,8 @@ Pickle», MiMo y Gemini gratuito escriben sin ellas, y esa noche no hay «Qué a
 `GOOGLE_VOZ_CUENTA_B64`: la clave JSON, en base64, de una cuenta de servicio cuyo rol solo tenga `aiplatform.endpoints.predict` y
 `serviceusage.services.use`. Sin esa opción usa `GEMINI_API_KEY`, que es gratis pero suena distinto y tiene cupo diario.
 
-**Biblioteca de iPool23:** con el token del proyecto, los videos usan sus componentes, música y efectos (`vivo.mjs`). El token sale del panel o
+**Biblioteca de iPool23:** con el token del proyecto, los videos se arman con `tomas.mjs`: 18
+composiciones completas y distintas hechas con sus componentes (versus, carrusel, buscador, chat, ventanas, mapa, túnel, barras…). El token sale del panel o
 del comando que nombre `biblioteca` en `equipo.json`, que deja `IPOOL23_TOKEN` en el entorno (`["env"]` si ya está). Lo usa el programa del
 servidor, nunca los agentes, y cada proyecto tiene su copia. Si falta o falla, esa noche sigue el motor propio y queda en el registro. Quién da
 el token y qué abre: `../disenar-videos/referencias/biblioteca-externa.md`.
@@ -69,6 +70,14 @@ de Gemini, la voz también sale de ella. Una marca nueva se crea entera en el pa
      `equipo.py <equipo.json> aprobar|descartar <id>`, sin shell y con el id validado (`r` y 8 dígitos).
 
 Cualquier miembro del grupo puede aprobar: agrega solo a quienes deban decidir.
+
+### Que ningún video se parezca al anterior
+
+- El espía trae 3 **formatos** que usan otras cuentas del nicho (gancho, qué se ve y cierre); el guionista adapta uno y dice cuál en `formato`.
+- Cada toma se usa **una vez por video** y dos escenas seguidas no comparten fondo.
+- No se puede abrir como los últimos 4 videos, ni usar más de una toma del último.
+- Para sumar una toma, agrégala a `TOMAS` con otra composición, no con otro color: si se reconoce la maqueta de otra, no sirve. Mira la hoja de `--fotos`
+  y corre `tomas.test.mjs`. `plantillas.mjs` queda solo para cuando no hay biblioteca.
 
 ### Videos a pedido
 
