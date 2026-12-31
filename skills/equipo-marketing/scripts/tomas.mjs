@@ -22,11 +22,15 @@ const titulo = (lineas, k, { px = 150, y = 440, alto = 230 } = {}) => {
 const cabe = (codigo, y, s = 0.84) => `g.save(); g.translate(${CENTRO},${y}); g.scale(${s},${s}); g.translate(-540,-${y}); ${codigo}; g.restore();`
 const brillo = (x, y, r, color, a) => `{const q=g.createRadialGradient(${x},${y},0,${x},${y},${r}); q.addColorStop(0,'rgba(${rgb(color)},${a})'); q.addColorStop(1,'rgba(${rgb(color)},0)'); g.fillStyle=q; g.fillRect(0,0,W,H)}`
 const PIEZA = "const pieza=(k,x,y,w,ro,e=1)=>con(x,y,e,()=>{ const i=IMG[k], h=Math.min(w*i.height/i.width,w*1.55); som(56,30,.42); rr(-w/2,-h/2,w,h,w*.07,'#fff'); sins(); foto(k,-w/2,-h/2,w,h,w*.07,{zy:0}) },ro);"
-/** Fondo con vida detrás de cada toma: ningún tramo puede quedar quieto. Tres distintos, que se turnan. c: color; f: fuerza. */
+/** Fondo con vida detrás de cada toma: ningún tramo puede quedar quieto. Tres distintos, que se turnan. c: color; f: fuerza. Todo con degradado: los bordes duros y los cuadraditos se ven pixelados. */
+const mancha = (c, x, y, r, a) => `{const x=${x},y=${y},r=${r},q=g.createRadialGradient(x,y,0,x,y,r); q.addColorStop(0,'rgba(${c},'+${a}+')'); q.addColorStop(1,'rgba(${c},0)'); g.fillStyle=q; g.fillRect(x-r,y-r,2*r,2*r)}`
+const motas = (c, f, n) => `for(let i=0;i<${n};i++) ${mancha(c, '((azar(i)*1300+T*90*(.4+azar(i*7)))%1300)-110', 'azar(i*5)*H+Math.sin(T*1.2+i)*30', '8+azar(i*3)*16', `(${f}*(.4+.6*azar(i*9))).toFixed(2)`)}`
+// Rayos de luz con bordes suaves: un degradado cónico, y no triángulos.
+const RAYOS = "const rayos=(x,y,r,a,c,n=14)=>{ if(a<=0||r<4) return; const k=window.RAYOS??=document.createElement('canvas').getContext('2d'), S=1024, m=S/2; if(k.canvas.width!==S) k.canvas.width=k.canvas.height=S; k.globalCompositeOperation='copy'; const q=k.createConicGradient(T*.32,m,m); for(let i=0;i<n;i++){ const p=(i+.5)/n+Math.sin(i*2.1+T*.5)*.006, h=.3/n*(1+.3*Math.sin(i*1.3+T*1.4)); [[-1,0],[-.6,.2],[-.3,.7],[0,1],[.3,.7],[.6,.2],[1,0]].forEach(([d,o])=>q.addColorStop(p+d*h,'rgba('+c+','+o+')')) } k.fillStyle=q; k.fillRect(0,0,S,S); k.globalCompositeOperation='destination-in'; const w=k.createRadialGradient(m,m,0,m,m,m); w.addColorStop(0,'#000'); w.addColorStop(.45,'rgba(0,0,0,.45)'); w.addColorStop(1,'rgba(0,0,0,0)'); k.fillStyle=w; k.fillRect(0,0,S,S); g.save(); g.globalAlpha*=a; g.drawImage(k.canvas,x-r,y-r,2*r,2*r); g.restore() };"
 const FONDOS = [
-  (c, f) => `for(let i=0;i<9;i++){ const m=(i+.5)/9*2-1, h=560*Math.sqrt(1-m*m*.8)*(1+.22*Math.sin(i*2.3+T*2.4)), y=1080+Math.sin(i*1.7+T*2.1)*110, q=g.createLinearGradient(0,y-h,0,y+h); q.addColorStop(0,'rgba(${c},0)'); q.addColorStop(.5,'rgba(${c},'+(${f}*(1-m*m*.5)).toFixed(2)+')'); q.addColorStop(1,'rgba(${c},0)'); g.fillStyle=q; g.fillRect(i*120-.5,y-h,121,h*2) }`,
-  (c, f) => `pasillo(${CENTRO},1080,${n2(f * 2)},{c:'${c}',v:.9}); polvo(30,${f},{c:'${c}',v:90});`,
-  (c, f) => `for(let i=0;i<4;i++){ const x=540+Math.cos(T*1.1+i*1.7)*460, y=1080+Math.sin(T*.9+i*2.3)*560, q=g.createRadialGradient(x,y,0,x,y,520); q.addColorStop(0,'rgba(${c},${f})'); q.addColorStop(1,'rgba(${c},0)'); g.fillStyle=q; g.fillRect(-90,-90,W+180,H+180) } polvo(46,${f},{c:'${c}',v:110});`
+  (c, f) => `${RAYOS} rayos(${CENTRO},1080,1400,${n2(f * 1.2)},'${c}');`,
+  (c, f) => `pasillo(${CENTRO},1080,${n2(f * 2)},{c:'${c}',v:.9}); ${motas(c, f, 30)}`,
+  (c, f) => `for(let i=0;i<4;i++) ${mancha(c, '540+Math.cos(T*1.1+i*1.7)*460', '1080+Math.sin(T*.9+i*2.3)*560', 620, f)} ${motas(c, f, 40)}`
 ]
 const letra = (l, x, y, k, t) => `con(${x},${y},rebo(${t},.4),()=>{ circ(0,0,62,'${k.acento}'); esc('${l}',0,30,84,'${k.sobre}',900,'center') });`
 

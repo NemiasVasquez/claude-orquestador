@@ -410,6 +410,7 @@ async function abrir() {
 try {
   // 4. Control: zona segura, textos encimados y tamaño de letra
   const p = await abrir();
+  await p.evaluate(() => { window.MUESTRAS = 1; }); // el control no necesita el barrido de movimiento
   const fallos = new Map();
   for (const e of escenas) {
     const fin = e.ini + e.dur - 1 / FPS, instantes = [];
@@ -434,8 +435,10 @@ try {
   // Una historia o un post puede ser solo imagen; un reel, no.
   if (vacio && !(vacio === "(sin texto)" && opcion("sin-voz") !== undefined)) fallos.set("cuadro 0", { escena: escenas[0].id, t: 0, nombre: vacio, que: "el primer cuadro sale sin el titular: quítale la animación de entrada (usa m-late)", px: 0 });
   // Portada: el último cuadro de la primera escena, que es lo que se ve en el perfil.
+  await p.evaluate(() => { delete window.MUESTRAS; });
   await p.evaluate((x) => window.poner(x), escenas[0].dur - 1 / FPS);
   await p.screenshot({ path: join(salida, "portada.jpg"), type: "jpeg", quality: 92 });
+  await p.evaluate(() => { window.MUESTRAS = 1; });
   const repetida = contra && compararPortada();
   const hoja = join(salida, "hoja");
   rmSync(hoja, { recursive: true, force: true });
@@ -479,9 +482,12 @@ function compararPortada() {
 
 // 5. Video y audio
 async function codificar() {
+  // Un grano que no se nota: sin él, la compresión convierte los degradados en escalones y bloques. Y color de video (bt709, rango tv), no de foto.
+  const GRANO = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,noise=c0s=3:c0f=t";
+  const tasa = Math.max(4, Math.min(11, Math.floor(360 / total))); // que pese menos de 50 MB, el tope de un bot de Telegram
   const paginas = await Promise.all(Array.from({ length: PAGINAS }, abrir));
   const mudo = join(salida, "mudo.mp4"), final = join(salida, "9x16.mp4");
-  const ff = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-r", String(FPS), mudo], { stdio: ["pipe", "inherit", "inherit"] });
+  const ff = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-vf", GRANO, "-c:v", "libx264", "-crf", "16", "-maxrate", `${tasa}M`, "-bufsize", `${tasa * 2}M`, "-x264-params", "aq-mode=3:deblock=-1,-1", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-r", String(FPS), mudo], { stdio: ["pipe", "inherit", "inherit"] });
   const cerrado = new Promise((ok, mal) => ff.on("close", (c) => (c ? mal(new Error(`ffmpeg ${c}`)) : ok())));
   const cuadros = Math.round(total * FPS);
   const previos = paginas.map(() => ({}));
@@ -489,7 +495,7 @@ async function codificar() {
     const tanda = await Promise.all(paginas.map(async (p, j) => {
       if (f + j >= cuadros) return null;
       const firma = await p.evaluate((x) => window.poner(x), (f + j) / FPS);
-      if (firma !== previos[j].firma) previos[j] = { firma, foto: await p.screenshot({ type: "jpeg", quality: 92 }) };
+      if (firma !== previos[j].firma) previos[j] = { firma, foto: await p.screenshot({ type: "jpeg", quality: 98 }) };
       return previos[j].foto;
     }));
     for (const foto of tanda) {

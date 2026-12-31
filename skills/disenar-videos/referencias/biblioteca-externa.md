@@ -75,6 +75,10 @@ Ningún video hecho con la biblioteca se entrega sin pasar las tres. La aprobaci
 - Graba primero la voz y ata cada entrada a **su palabra**: con `faster-whisper` se saca el segundo real de cada una; el motor solo lo estima.
 - `--fotos --cada=0.5` deja una hoja con un cuadro cada medio segundo. Míralas todas: texto sobre un fondo de su mismo color, cifras bajo los botones
   de la red (lo que se dibuja en `lienzo` **no** lo revisa el motor), pantallas vacías y textos que duran menos de 0,7 s.
+- **Nada pixelado:** luces y polvo con degradado, nunca cuadraditos (`polvo` de la biblioteca) ni franjas de borde duro. Las imágenes, al menos del
+  tamaño al que se ven: capturas de la web con `deviceScaleFactor: 3`. Mira varios cuadros del MP4 **a tamaño real**; en la hoja reducida no se nota.
+- **Nada vacío:** el tercio de abajo no lleva texto, pero sí algo de la historia (un teclado, más cartas, la página entera). Ningún corte empieza en
+  blanco: adelanta la entrada (`pr(-.15,…)`) para que el primer cuadro ya tenga algo.
 - Movimientos muy rápidos: `biblioteca.muestras: 8` alisa el barrido.
 
 **Al terminar**
