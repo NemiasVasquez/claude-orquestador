@@ -24,6 +24,16 @@ const brillo = (x, y, r, color, a) => `{const q=g.createRadialGradient(${x},${y}
 const PIEZA = "const pieza=(k,x,y,w,ro,e=1)=>con(x,y,e,()=>{ const i=IMG[k], h=Math.min(w*i.height/i.width,w*1.55); som(56,30,.42); rr(-w/2,-h/2,w,h,w*.07,'#fff'); sins(); foto(k,-w/2,-h/2,w,h,w*.07,{zy:0}) },ro);"
 const letra = (l, x, y, k, t) => `con(${x},${y},rebo(${t},.4),()=>{ circ(0,0,62,'${k.acento}'); esc('${l}',0,30,84,'${k.sobre}',900,'center') });`
 
+const llano = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+/** Segundo en que entra cada cosa: cuando la voz la nombra o, si no la nombra, a intervalos. La primera entra enseguida. ~15,5 letras por segundo. */
+export function entradas(nombres, voz) {
+  const dura = voz.length / 15.5, paso = Math.max(0.35, (dura - 0.9) / nombres.length)
+  return nombres.reduce((ts, s, i) => {
+    const en = s ? llano(voz).indexOf(llano(s)) : -1, t = i ? Math.max(en > 0 ? en / 15.5 : 0.3 + i * paso, ts[i - 1] + 0.35) : 0.3
+    return [...ts, n2(t)]
+  }, [])
+}
+
 const textos = (campo, min, max, largo) => ({ campo, min, max, largo })
 const ZONAS = { arriba: [0.42, 0.24], centro: [0.5, 0.45], abajo: [0.35, 0.86] }
 
@@ -88,7 +98,7 @@ export const TOMAS = {
     en: 'h', imgs: [2, 5], tonos: ['oscuro', 'fuerte'], pide: [textos('rotulos', 0, 5, 14)], uso: '2 a 5 capturas que caen como ventanas; "rotulos": el nombre de cada una, en el mismo orden',
     dibuja: ({ ids, rotulos }, k) => {
       if (rotulos.length && rotulos.length !== ids.length) falla('"ventanas" lleva un rótulo por imagen, o ninguno')
-      const t = ids.map((_, i) => n2(0.3 + i * 0.6))
+      const t = entradas(ids.map((_, i) => rotulos[i] ?? ''), k.voz)
       return { alto: 110, lienzo: `${brillo(CENTRO, 1100, 800, k.acento, 0.28)} ${ids.map((id, i) => `if(T>${t[i]}) ventana(${[330, 720, 370, 660, 480][i]},${[1010, 1090, 1260, 1340, 1160][i]},560,640,(w,h)=>foto('${id}',0,0,w,h,0,{zy:0}),{ro:${[-0.07, 0.06, 0.05, -0.05, -0.02][i]},k:rebo(${t[i]},.36),dir:${J(k.dir)}});`).join('')} ${rotulos.length ? `g.save(); g.translate(${CENTRO - 540},0); chip([${rotulos.map((r, i) => `[${J(r)},${t[i]}]`).join(',')}],610,{c:'${k.acento}',t:'${k.sobre}',z:78}); g.restore()` : ''}`, efectos: t.map((x) => ({ tipo: 'pop', t: x })) }
     }
   },
@@ -184,7 +194,7 @@ export function armarTomas(es, imgs, { marca, modo, texto, precio, dir, usadas =
     if (!t.sinTitular && (!lineas.length || lineas.length > 2)) falla(`${n}: el titular lleva 1 o 2 líneas`)
     const libres = t.tonos.filter((x) => x !== antes), tono = libres[dia % libres.length] ?? t.tonos[0]
     antes = tono === 'ola' ? 'fuerte' : tono // la ola termina del color de la marca
-    const k = { ...colores(marca, tono), primera: i === 0, dir }
+    const k = { ...colores(marca, tono), primera: i === 0, dir, voz: String(e.voz ?? '') }
     if (t.cierra) k.cierre = marca.cierre(nombreFondo(marca, k.fondo))
     const a = t.dibuja(d, k), slabs = ids.filter((_, j) => !cs[j].foto)
     const montar = slabs.length ? `for(const q of ${J(slabs)}) if(!IMG['s_'+q]){ const i=IMG[q], c=document.createElement('canvas'), o=c.getContext('2d'), w=608, h=Math.min(860,Math.round(w*i.height/i.width)); c.width=640; c.height=h+126; o.fillStyle='${k.claro}'; o.fillRect(0,0,640,h+126); o.fillStyle='${k.fuerte}'; o.fillRect(16,16,608,78); o.fillStyle='${k.sobreFuerte}'; o.textAlign='center'; o.font='900 46px "${familia(marca)}"'; o.fillText(${J(String(marca.nombre ?? dir).toUpperCase())},320,71,570); const s=Math.min(608/i.width,h/i.height); o.drawImage(i,320-i.width*s/2,110+(h-i.height*s)/2,i.width*s,i.height*s); IMG['s_'+q]=c }` : ''

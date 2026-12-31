@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as deMarca from '../plantillas/marca.mjs'
-import { armarTomas, biblioteca, enToma, menu, TOMAS } from './tomas.mjs'
+import { armarTomas, biblioteca, enToma, entradas, menu, TOMAS } from './tomas.mjs'
 
 const marca = { ...deMarca, nombre: 'Mi "Tienda"', vivo: true }
 const imgs = Object.fromEntries(['E1', 'E2', 'E3', 'E4', 'E5'].map((k, i) => [k, { nombre: k, valor: i + 1, archivo: `${k}.webp` }])); imgs.F1 = { foto: true, archivo: 'F1.jpg' }
@@ -42,4 +42,8 @@ test('el menú dice qué puede abrir, y el revisor ve lo que se lee', () => {
   assert.match(menu('n', ['versus']), /"versus" \(no puede abrir/); assert.doesNotMatch(menu('n'), /"viaje"/)
   assert.equal(enToma({ plantilla: 'chat', mensajes: ['Hola', 'Qué tal'] }), 'Hola · Qué tal'); assert.equal(enToma({ plantilla: 'portada' }), '')
   assert.deepEqual(Object.keys(biblioteca(marca, imgs, { carpeta: '/b' }).imagenes), Object.keys(imgs))
+})
+test('cada ventana entra cuando la voz la nombra, en orden', () => {
+  const [a, b, c] = entradas(['Precios', 'Escáner', 'Otra'], 'Este mes no paramos: precios en soles y también un escaner nuevo')
+  assert.equal(a, 0.3); assert.ok(Math.abs(b - 50 / 15.5) < 0.3, String(b)); assert.ok(c >= b + 0.35)
 })
