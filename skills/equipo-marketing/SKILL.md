@@ -60,6 +60,16 @@ panel no contesta, no se trabaja. Con clave de Claude escriben y buscan con `cla
 de Gemini, la voz también sale de ella. Una marca nueva se crea entera en el panel (textos, colores, letra, voz, logo y productos), sin repo ni
 `equipo.json`: `marcas.mjs` arma sus archivos y corre su turno con sus propias claves, y se aprueba en el panel o en su Telegram. Solo claves de API: nunca una suscripción Pro o Max. Los costos son del dueño de cada clave.
 
+### Desde la terminal
+
+Todo eso también lo hace un agente con el CLI que entrega el propio publicador (`<dirección>/cli/agencia.mjs`, Node 20, sin dependencias):
+`node agencia.mjs ayuda --json` lista los comandos, sus opciones y el permiso que piden. Empieza por `estado`: dice qué falta.
+
+- La llave la crea una persona en el panel, en «Conexión con agentes», para un solo proyecto. Va en `AGENCIA_LLAVE` desde el gestor de secretos
+  del proyecto; nunca como argumento, en el repo ni en el chat. Para trabajar basta el permiso `configurar`.
+- `--si` confirma lo que publica, aprueba o borra. Úsalo solo cuando la persona pidió **esa** acción: tener permiso `publicar` no es una aprobación.
+- Conectar redes, responder mensajes y manejar usuarios o llaves lo hace una persona en el panel.
+
 ## Grupo de Telegram que aprueba
 
 1. El usuario crea el bot con @BotFather y lo agrega al grupo. Guarda el token y el id del grupo en su gestor de secretos.
