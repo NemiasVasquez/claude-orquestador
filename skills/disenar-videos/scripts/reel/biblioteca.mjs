@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const PIEZAS = ["piezas.js", "componentes.js", "componentes2.js", "componentes3.js"];
 const cadena = (s) => JSON.stringify(s).replaceAll("<", "\\u003c");
 
-/** b: { carpeta, letra, colores: { fuerte, tonos: [4] }, imagenes: { clave: url } }. escenas: las que traen `lienzo` (detrás) o `frente` (delante). */
+/** b: { carpeta, letra, colores: { fuerte, tonos: [4] }, imagenes: { clave: url }, muestras: 4 (instantes por cuadro; 8 si hay movimientos muy rápidos) }. escenas: las que traen `lienzo` (detrás) o `frente` (delante). */
 export function guionesBiblioteca(b, escenas) {
   const codigo = PIEZAS.map((f) => {
     const ruta = join(b.carpeta, "motor", f);
@@ -21,7 +21,7 @@ export function guionesBiblioteca(b, escenas) {
     .replace(/\bAZ=\[[^\]]*\]/, (s) => (b.colores?.tonos ? `AZ=${JSON.stringify(b.colores.tonos)}` : s));
   const capas = escenas.map((e) => `[()=>{${e.lienzo ?? ""}},()=>{${e.frente ?? ""}}]`).join(",\n");
   return [...codigo, `{
-  const ESCENAS=[${capas}], N=4, aux=Object.assign(document.createElement("canvas"),{width:W,height:H}), a2=aux.getContext("2d");
+  const ESCENAS=[${capas}], N=${b.muestras ?? 4}, aux=Object.assign(document.createElement("canvas"),{width:W,height:H}), a2=aux.getContext("2d");
   window.cargarBiblioteca=async()=>{ for(const [k,u] of Object.entries(${cadena(b.imagenes ?? {})})){ const i=new Image(); i.src=u; await i.decode(); IMG[k]=i } };
   // Varios instantes por cuadro: el movimiento sale barrido, como en una cámara.
   window.pintar=(canvas,escena,frente,t)=>{ const x=canvas.getContext("2d"); x.globalCompositeOperation="source-over"; x.globalAlpha=1; x.clearRect(0,0,W,H);

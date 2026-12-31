@@ -4,6 +4,8 @@
 
 /** Lo que el guionista puede escribir en lugar de una cifra. */
 export const marcadores = (m) => (m ? `{precio:E1} → ${m.simbolo} 77.34 · {hablado:E1} → 77 ${m.varios} (para la voz) · {suma:E1,E2} → ${m.simbolo} 78.27 · {sumahablada:E1,E2} → 78 ${m.varios} · {veces:E1/E2} → 83 (cuántas veces vale E1 lo que E2) · ` : '') + '{cuantos:E1,E2} → 2'
+import { armarTomas, enToma } from './tomas.mjs'
+
 const falla = (m) => { throw new Error(m) }
 const APERTURAS = ['duelo', 'trio', 'abanico', 'sola', 'carrusel', 'cuadricula', 'lupa', 'chat']
 const LARGO_VOZ = 175 // ~13 s con la voz de la marca
@@ -82,8 +84,7 @@ const enFila = (n, v) => Array.from({ length: n }, (_, i) => {
 function dibujar(marca, cs, entra, v, letras) {
   const sitios = SITIOS[cs.length]?.[v] ?? enFila(cs.length, v)
   const limite = (n, min, max) => Math.max(min, Math.min(max, Math.round(n)))
-  const clase = entra && marca.vivo ? 'm-voltea' : entra
-  return cs.map((c, i) => marca.tarjeta(c, { x: sitios[i][0], y: sitios[i][1], zoom: sitios[i][2], giro: sitios[i][3], clase, t: entra ? 0.1 + i * 0.08 : 0 })).join('') +
+  return cs.map((c, i) => marca.tarjeta(c, { x: sitios[i][0], y: sitios[i][1], zoom: sitios[i][2], giro: sitios[i][3], clase: entra, t: entra ? 0.1 + i * 0.08 : 0 })).join('') +
     (cs.length === 2 || cs.length === 3 ? cs.map((c, i) => letras.get(c) ? letra(marca.tono, letras.get(c), limite(sitios[i][0] + 336 * sitios[i][2] - 70, 120, 640), limite(sitios[i][1] - 40, 800, 1100)) : '').join('') : '')
 }
 
@@ -99,11 +100,6 @@ export function titular(marca, lineas, resaltada, tinta, primera, { y = 300, alt
 
 /** Capa a pantalla completa para animar un grupo; `centro` es el punto desde el que crece. */
 export const capa = (html, clase, estilo = '', centro = '50% 55%') => `<div class="${clase}" style="position:absolute;inset:0;transform-origin:${centro};${estilo}">${html}</div>`
-/** La misma tarjeta, flotando en 3D sobre su propio centro. */
-const flotar = (marca) => {
-  const [w, h] = cuadro(marca)
-  return { ...marca, tarjeta: (c, o) => capa(marca.tarjeta(c, o), 'm-flota', `--t:${(-((o.x + 400) % 7) * 0.4 - 0.1).toFixed(1)}s;--g:${o.zoom < 0.5 ? 7 : 12}deg`, `${Math.round(o.x + (w * o.zoom) / 2)}px ${Math.round(o.y + (h * o.zoom) / 2)}px`) }
-}
 const cuadro = (marca) => marca.medidas ?? [640, 881] // tamaño de la tarjeta con zoom 1
 
 // Escenas animadas. Cada una recibe la escena ya validada y devuelve { html, efectos }; los tiempos van en segundos desde que empieza.
@@ -174,12 +170,20 @@ const ZONAS = { arriba: [0.4, 0.18], centro: [0.5, 0.42], abajo: [0.24, 0.93], '
 // Textos cortos de lista y chat: [campo, mínimo, máximo, letras].
 const TEXTOS = { lista: ['opciones', 3, 4, 22], chat: ['mensajes', 2, 3, 32] }
 
+/** Dos precios dichos seguidos repiten «soles» sin sonar mal. */
+const dosPrecios = (e) => (e.voz.match(/\{(suma)?hablad[oa]:/g) ?? []).length > 1
+
 /** Devuelve { escenas, voz, caption } o lanza un error que el guionista puede entender y corregir. */
-export function construir(p, elementos, { marca, textos, fecha, variante = 0 }) {
-  if (marca.vivo) marca = flotar(marca)
+export function construir(p, elementos, { marca, textos, fecha, variante = 0, dir, usadas, dia }) {
   const { resolver } = textos, hayPrecios = Object.values(elementos).some((e) => e.valor > 0)
   const es = p?.escenas
   if (!Array.isArray(es) || es.length < 3 || es.length > 5) falla('van de 3 a 5 escenas')
+  if (marca.vivo) {
+    const texto = (t, que, largo) => { const r = resolver(t, elementos).trim(); return r && r.length <= largo ? r : falla(`${que}: falta o pasa de ${largo} caracteres ("${r.slice(0, 60)}")`) }
+    if (hayPrecios && !es.some((e) => e.plantilla === 'barras' || (e.plantilla === 'precio' && /\{(precio|suma):/.test(e.numero)))) falla('falta "barras" o "precio" con {precio:…} o {suma:…}: el público quiere ver el precio')
+    const tomas = armarTomas(es, elementos, { marca, modo: 'n', texto, precio: (c) => resolver('{precio:X}', { X: c }), dir, usadas, dia })
+    return terminar(es.map((e, i) => ({ id: `e${i + 1}`, dur: 2.2, voz: texto(e.voz, `escena ${i + 1}, voz`, 110), ...tomas[i], repite: dosPrecios(e) })))
+  }
   if (!APERTURAS.includes(es[0].plantilla)) falla(`la primera escena usa una de: ${APERTURAS.join(', ')}`)
   if (es.at(-1).plantilla !== 'cierre') falla('la última escena usa la plantilla "cierre"')
   const cantidad = { sola: [1, 1], duelo: [2, 2], trio: [3, 3], abanico: [4, 10], numero: [1, 10], cierre: [0, 0], comparador: [2, 2], carrusel: [4, 8], cuadricula: [4, 8], lista: [1, 1], chat: [1, 1], lupa: [1, 1] }
@@ -212,8 +216,7 @@ export function construir(p, elementos, { marca, textos, fecha, variante = 0 }) 
         ${/precio|suma/.test(e.numero) ? `<div class="mono m-sube" style="left:120px;top:${Math.min(645, 420 + cuerpo)}px;color:${tinta};--t:.8s">${marca.nota ?? 'Aprox. al'} ${fecha}</div>` : ''}${capa(dibujar(marca, cs, 'm-sube', variante, letras), 'm-deriva')}`
       efectos = [{ tipo: 'golpe', t: 0.4 }]
     } else if (e.plantilla === 'cierre') {
-      const vistos = marca.vivo ? [...new Set(es.flatMap((x) => x.elementos ?? []))].slice(0, 3).map(busca) : []
-      html = capa(vistos.map((c, k) => marca.tarjeta(c, { x: 130 + k * 280, y: 1330, zoom: 0.42, giro: (k - 1) * 6 })).join(''), 'm-sube', '--t:.25s') + titular(marca, lineas, lineas.length - 1, tinta, false) + marca.cierre(e.fondo)
+      html = titular(marca, lineas, lineas.length - 1, tinta, false) + marca.cierre(e.fondo)
       efectos = [{ tipo: 'pop', t: 0.8 }]
     } else if (ANIMADAS[e.plantilla]) {
       const a = ANIMADAS[e.plantilla]({ marca, cs, letras, tinta, fondo, cifra, fecha, items, primera: i === 0, zona: e.zona, elegido: e.elige && busca(e.elige), precio: (c) => resolver('{precio:X}', { X: c }) })
@@ -221,22 +224,26 @@ export function construir(p, elementos, { marca, textos, fecha, variante = 0 }) 
       efectos = a.efectos
     } else html = titular(marca, lineas, Math.min(Number.isInteger(e.resaltada) ? e.resaltada : lineas.length - 1, lineas.length - 1), tinta, i === 0) + capa(dibujar(marca, cs, i ? 'm-pop' : '', variante, letras), 'm-deriva')
     return { id: `e${i + 1}`, dur: 2.2, fondo, transicion: i ? ['desliza', 'circulo', 'sube', 'funde'][(i - 1) % 4] : 'corte', voz: resolver(e.voz, elementos), html, efectos: [{ tipo: i ? 'aire' : 'golpe', t: 0, vol: 0.7 }, ...efectos],
-      repite: (e.voz.match(/\{(suma)?hablad[oa]:/g) ?? []).length > 1 } // dos precios dichos seguidos repiten «soles» sin sonar mal
+      repite: dosPrecios(e) }
   })
   if (hayPrecios && !es.some((e) => e.plantilla === 'comparador' || (e.plantilla === 'numero' && /\{(precio|suma):/.test(e.numero)))) falla('falta al menos un "comparador" o una escena "numero" con {precio:…} o {suma:…}: el público quiere ver el precio')
   const comparados = es.filter((e) => e.plantilla === 'comparador').flatMap((e) => e.elementos)
   const repetido = es.find((e) => e.plantilla === 'numero' && comparados.includes(e.numero.match(/^\{precio:([^},]+)\}$/)?.[1]))
   if (repetido) falla('"comparador" ya muestra ese precio: cambia la escena "numero" por otra que aporte algo nuevo')
-  const voz = escenas.map((e) => e.voz).join(' ')
-  if (voz.length < 90) falla(`la voz suma ${voz.length} caracteres: es muy corta, mínimo 90`)
-  if (voz.length > LARGO_VOZ) falla(`la voz suma ${voz.length} caracteres; máximo ${LARGO_VOZ}`)
-  const caption = resolver(p.caption ?? '', elementos).trim()
-  if (caption.length < 60 || caption.length > 500 || !caption.includes('?')) falla('el caption lleva de 60 a 500 caracteres y una pregunta')
-  return { escenas, voz, caption }
+  return terminar(escenas)
+
+  function terminar(escenas) {
+    const voz = escenas.map((e) => e.voz).join(' ')
+    if (voz.length < 90) falla(`la voz suma ${voz.length} caracteres: es muy corta, mínimo 90`)
+    if (voz.length > LARGO_VOZ) falla(`la voz suma ${voz.length} caracteres; máximo ${LARGO_VOZ}`)
+    const caption = resolver(p.caption ?? '', elementos).trim()
+    if (caption.length < 60 || caption.length > 500 || !caption.includes('?')) falla('el caption lleva de 60 a 500 caracteres y una pregunta')
+    return { escenas, voz, caption }
+  }
 }
 
 /** Lo que se lee en pantalla además del titular, para el revisor. */
-export const enPantalla = (e) => [e.numero, ...(e.opciones ?? []).map((o, i, a) => (i < a.length - 1 ? `${o} (tachada)` : o)), ...(e.mensajes ?? []), e.zona && `lupa en la zona ${e.zona}`, e.elige && `queda resaltado ${e.elige}`, e.plantilla === 'comparador' && 'los dos precios; se apaga el más barato', e.plantilla === 'carrusel' && 'pasan todos y se detiene en el último'].filter(Boolean).join(' · ')
+export const enPantalla = (e) => enToma(e) || [e.numero, ...(e.opciones ?? []).map((o, i, a) => (i < a.length - 1 ? `${o} (tachada)` : o)), ...(e.mensajes ?? []), e.zona && `lupa en la zona ${e.zona}`, e.elige && `queda resaltado ${e.elige}`, e.plantilla === 'comparador' && 'los dos precios; se apaga el más barato', e.plantilla === 'carrusel' && 'pasan todos y se detiene en el último'].filter(Boolean).join(' · ')
 
 /** Título de YouTube: la primera frase, cortada en una palabra si pasa de 100 caracteres. */
 export function tituloYoutube(caption) {

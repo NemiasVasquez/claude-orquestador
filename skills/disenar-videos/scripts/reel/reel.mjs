@@ -1,4 +1,4 @@
-// Reel animado: node reel.mjs <guion.mjs> <salida> [--fotos] [--zona=todas] [--musica=pista.mp3] [--contra=carpeta]
+// Reel animado: node reel.mjs <guion.mjs> <salida> [--fotos [--cada=0.5]] [--zona=todas] [--musica=pista.mp3] [--contra=carpeta]
 // --contra: carpeta con los videos o piezas anteriores; si la portada repite la composición de una de las 9 últimas, no hay video.
 // `biblioteca` en el guion suma los componentes, la música y los efectos de iPool23 (biblioteca.mjs); cada escena los dibuja en `lienzo` y `frente`.
 // Todo reel lleva voz (--sin-voz solo si la persona lo pide). Por defecto edge-tts (PYTHON = intérprete con ../guia/requisitos.txt);
@@ -7,11 +7,12 @@
 // Antes de codificar mide cada texto contra zonas.json: si la interfaz de la red lo taparía, no hay video.
 import { createHash } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { cortar } from "./cortar.mjs";
+import { ritmo } from "./ritmo.mjs";
+import { cortar, muletillas } from "./cortar.mjs";
 import { tokenDeCuenta } from "./cuenta-google.mjs";
 import { tono } from "./tono.mjs";
 import { pista as pistaEfectos } from "./efectos.mjs";
@@ -21,7 +22,7 @@ const W = 1080, FPS = 30, CRUCE = 0.3, PAGINAS = 4;
 const aqui = dirname(fileURLToPath(import.meta.url));
 const libres = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const opcion = (n) => process.argv.find((a) => a === `--${n}` || a.startsWith(`--${n}=`))?.slice(n.length + 3);
-if (libres.length < 2) { console.error("Uso: node reel.mjs <guion.mjs> <salida> [--fotos] [--zona=todas] [--musica=pista.mp3] [--contra=carpeta]"); process.exit(2); }
+if (libres.length < 2) { console.error("Uso: node reel.mjs <guion.mjs> <salida> [--fotos [--cada=0.5]] [--zona=todas] [--musica=pista.mp3] [--contra=carpeta]"); process.exit(2); }
 
 const rutaGuion = resolve(libres[0]);
 const g = (await import(pathToFileURL(rutaGuion))).default;
@@ -122,7 +123,12 @@ async function locucion(es, bases) {
         const m = muestras(crudo), hz = VOZ.tono ? tono(m) : 0;
         // El mismo servicio da tomas más graves o agudas, y suenan a otra persona.
         if (VOZ.tono && (hz < VOZ.tono[0] || hz > VOZ.tono[1])) motivo = `la toma suena a ${hz} Hz y la marca va de ${VOZ.tono.join(" a ")} Hz`;
-        else if ((cortes = cortar(m, pesos))) break;
+        else if ((cortes = cortar(m, pesos))) {
+          // Una frase corta puede empezar así («¡Hoy!, …»); varias, no.
+          const n = muletillas(m, cortes);
+          if (n < 2 || n < cortes.length * 0.3) break;
+          motivo = `${n} frases empiezan con una muletilla («je», «eh»)`;
+        }
         else motivo = "no se distinguen las pausas entre escenas";
       }
     }
@@ -436,15 +442,18 @@ try {
   mkdirSync(hoja);
   await p.addStyleTag({ content: ".mascara{display:block!important}" });
   let n = 0;
-  for (const e of escenas) for (const x of [e.ini + e.dur * 0.4, e.ini + e.dur - 1 / FPS]) {
+  // --cada=0.5: un cuadro cada medio segundo, en hojas de 24, para juzgar el movimiento y no solo la composición.
+  const cada = Number(opcion("cada")), ver = cada >= 0.1 ? Array.from({ length: Math.ceil(total / cada) }, (_, i) => i * cada) : escenas.flatMap((e) => [e.ini + e.dur * 0.4, e.ini + e.dur - 1 / FPS]);
+  for (const x of ver) {
     await p.evaluate((x) => window.poner(x), x);
-    await p.screenshot({ path: join(hoja, `${String(++n).padStart(2, "0")}.png`) });
+    await p.screenshot({ path: join(hoja, `${String(++n).padStart(3, "0")}.png`) });
   }
-  const cols = Math.min(6, n);
-  correr("ffmpeg", ["-v", "error", "-y", "-i", join(hoja, "%02d.png"), "-vf", `scale=320:-1,tile=${cols}x${Math.ceil(n / cols)}:padding=8:color=white`, "-frames:v", "1", "-q:v", "3", join(salida, "control.jpg")]);
+  const cols = Math.min(cada >= 0.1 ? 12 : 6, n), filas = cada >= 0.1 ? 2 : Math.ceil(n / cols), varias = n > cols * filas;
+  for (const f of readdirSync(salida)) if (/^control(-\d+)?\.jpg$/.test(f)) rmSync(join(salida, f));
+  correr("ffmpeg", ["-v", "error", "-y", "-i", join(hoja, "%03d.png"), "-vf", `scale=320:-1,tile=${cols}x${filas}:padding=8:color=white`, ...(varias ? [] : ["-frames:v", "1"]), "-q:v", "3", join(salida, varias ? "control-%d.jpg" : "control.jpg")]);
   rmSync(hoja, { recursive: true });
   await p.close();
-  console.log(`Control: ${join(salida, "control.jpg")}`);
+  console.log(`Control: ${join(salida, varias ? "control-1.jpg y siguientes" : "control.jpg")}`);
   if (fallos.size) {
     for (const f of fallos.values()) console.error(`  ${f.escena} ${f.t.toFixed(1)}s  ${f.que} (${f.px} px)  "${f.nombre}"`);
     console.error(`${fallos.size} problema(s). Corrige el guion: no se generó el video.`);
@@ -512,5 +521,11 @@ async function codificar() {
   const [v, a] = datos.streams;
   if (v.codec_name !== "h264" || v.width !== W || v.height !== H || v.r_frame_rate !== `${FPS}/1` || a?.codec_name !== "aac") throw new Error(`Salida inválida: ${JSON.stringify(datos)}`);
   if (total > 15) console.log(`AVISO: dura ${total.toFixed(1)} s. En una cuenta chica casi nadie pasa de 5 s: adelanta el desenlace o recorta.`);
+  // Control final: con la biblioteca se exige el ritmo de sus videos; sin ella solo se avisa.
+  const mal = ritmo(final);
+  if (mal.length) {
+    console.log(`RITMO: ${mal.join("; ")}. Algo debe cambiar cada 1,5 s (referencias/biblioteca-externa.md, «Revisión en tres momentos»).`);
+    if (B) { renameSync(final, join(salida, "9x16-rechazado.mp4")); throw new Error(`No pasa el control de ritmo: ${mal.join("; ")}`); }
+  }
   console.log(`${final} · ${Number(datos.format.duration).toFixed(1)} s · ${W}×${H} · ${FPS} fps`);
 }

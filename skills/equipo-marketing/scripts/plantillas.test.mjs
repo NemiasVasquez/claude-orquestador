@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import * as marca from '../plantillas/marca.mjs'
 import { TIPOS } from '../../disenar-videos/scripts/reel/efectos.mjs'
-import { vestir } from './vivo.mjs'
 import { construir, crearTextos, marcadores, exigirValioso, paraModelo, publicacion, tituloYoutube, VARIANTES } from './plantillas.mjs'
 
 const cfg = JSON.parse(readFileSync(new URL('../plantillas/equipo.json', import.meta.url)))
@@ -121,11 +120,4 @@ test('algún elemento del reel está entre los más valiosos', () => {
   assert.throws(() => exigirValioso({ escenas: [{ elementos: ['E1'] }, {}] }, e), /más valor/)
   exigirValioso({ escenas: [{ elementos: ['E1', 'E4'] }] }, e)
   exigirValioso({ escenas: [{ elementos: ['E1'] }] }, { E1: {} }) // sin precios no aplica
-})
-
-test('en vivo, cada escena lleva fondo animado y las cartas no se cortan', () => {
-  const vivo = { ...marca, vivo: true }, r = construir(bueno(), el, { ...opciones, marca: vivo })
-  const v = vestir(r.escenas, bueno().escenas.map((e) => e.plantilla), { carpeta: '/bib', principal: '#f59e0b', letra: 'X' })
-  assert.ok(v.escenas.every((e) => e.lienzo.includes('grano(')) && v.escenas[0].html.includes('m-flota') && v.biblioteca.musica)
-  for (const e of v.escenas) new Function(e.lienzo + e.frente)
 })
