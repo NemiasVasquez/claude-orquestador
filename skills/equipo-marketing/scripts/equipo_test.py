@@ -57,6 +57,14 @@ class Pruebas(unittest.TestCase):
         self.e.aprobar("r20261228")
         self.assertNotEqual(self.enviado[-1][0]["programadaPara"], dia)
 
+    def test_un_pedido_sale_en_su_fecha(self):
+        f = self.e.carpeta("r20261228") / "post.json"
+        for pedida, igual in (("2099-12-31T20:30:00.000Z", True), ("2020-01-01T10:00:00Z", False)):
+            f.write_text(json.dumps({"cuenta": "miproyecto", "destinos": [], "programadaPara": pedida}))
+            self.e.aprobar("r20261228")
+            self.assertEqual(self.enviado[-1][0]["programadaPara"] == "2099-12-31T15:30:00-05:00", igual)
+            (f.parent / "aprobado").unlink()
+
     def test_descartado_no_se_publica(self):
         self.e.descartar("r20261228")
         self.assertIn("ya estaba descartado", self.e.aprobar("r20261228"))
