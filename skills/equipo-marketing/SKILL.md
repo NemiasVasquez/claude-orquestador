@@ -70,13 +70,20 @@ de Gemini, la voz también sale de ella. Una marca nueva se crea entera en el pa
 
 Cualquier miembro del grupo puede aprobar: agrega solo a quienes deban decidir.
 
+### Videos a pedido
+
+En el panel, «Crear un video» recibe el tema, la historia con sus cifras, hasta 8 imágenes con su descripción, el mensaje final, la duración y
+la fecha. En menos de 15 minutos el turno toma el pedido, aunque el equipo nocturno esté apagado, y `historia.mjs` arma las escenas: portada, hitos
+en una línea de tiempo, cifras que cuentan, galerías, logros, frases y cierre. Rechaza toda cifra que no esté en la historia. Solo la leen modelos que
+no entrenan con lo que reciben. Llega como propuesta (`r9…`) y, al aprobarla, sale en la fecha elegida. No cuenta para el límite de 3 pendientes.
+
 ## Instalar
 
 ```bash
 git clone https://github.com/NemiasVasquez/claude-orquestador.git ~/equipo-marketing/orquestador
 E=~/equipo-marketing/orquestador/skills/equipo-marketing/scripts
 bash $E/instalar.sh <repo>/marketing/equipo/equipo.json            # comprueba el grupo y programa el turno
-node $E/turno.mjs <repo>/marketing/equipo/equipo.json --sin-entregar   # ensayo: crea el reel y no lo manda
+node $E/turno.mjs <repo>/marketing/equipo/equipo.json --sin-entregar   # ensayo: crea el reel y no lo manda (--ahora: lo manda aunque no sea su hora)
 ```
 
 Con `--saludar`, el instalador escribe en el grupo que quedó designado; pídele permiso al usuario antes. Si el chat no es un grupo o el bot

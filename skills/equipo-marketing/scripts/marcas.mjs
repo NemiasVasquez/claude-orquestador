@@ -50,7 +50,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   const config = resolve(process.argv[2] ?? join(homedir(), 'publicador-config'))
   const marcas = await pedirPanel({ publicador: { config } }, '/marcas') ?? []
   // Se decide antes de empezar: si varias eligieron la misma hora, hacen fila.
-  for (const m of marcas.filter((x) => toca({ zona: ZONA }, { activo: true, hora: x.hora }))) {
+  for (const m of marcas.filter((x) => x.pedido || toca({ zona: ZONA }, { activo: true, hora: x.hora }))) {
     try {
       const cfg = preparar(m, config)
       console.log(`${new Date().toISOString()} ${m.cuenta}: empieza`)

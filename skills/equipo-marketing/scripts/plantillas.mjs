@@ -8,7 +8,7 @@ const falla = (m) => { throw new Error(m) }
 const APERTURAS = ['duelo', 'trio', 'abanico', 'sola', 'carrusel', 'cuadricula', 'lupa', 'chat']
 const LARGO_VOZ = 175 // ~13 s con la voz de la marca
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const sinTildes = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
 /** Reglas de texto y dinero del proyecto. moneda: { simbolo, uno, varios, centimos }; sin ella no hay marcadores de precio. */
@@ -33,14 +33,20 @@ export function crearTextos({ moneda, nombrarElementos = true, prohibidas = [], 
     }).replace(/[{}]/g, () => falla(`marcador mal escrito en "${texto}"`))
   }
 
+  /** Lo que vale para todo texto: sin palabras vetadas, enlaces ni HTML. */
+  function revisar(t) {
+    const llano = sinTildes(String(t)), vetada = vetadas.find((v) => ` ${llano.replace(/[^a-z0-9/$€]+/g, ' ')} `.includes(` ${v} `))
+    if (vetada) falla(`"${vetada}" no se usa (en "${t}")`)
+    if (/https?:|www\.|\.com|<|>/i.test(t)) falla(`enlace o etiqueta en "${t}": se agregan solos`)
+    return String(t)
+  }
+
   /** Cambia los {marcadores} por cifras reales. Rechaza cifras escritas a mano, enlaces, HTML y, si el proyecto lo pide, nombres. */
   function resolver(texto, elementos) {
     const suelto = String(texto).replace(/\{[^}]*\}/g, ' '), llano = sinTildes(suelto)
     if (/\d/.test(suelto)) falla(`cifra escrita a mano en "${texto}": usa los marcadores`)
     if (moneda && new RegExp(`(?<!\\ben )\\b${sinTildes(moneda.varios)}\\b`).test(llano)) falla(`precio escrito a mano en "${texto}": usa los marcadores`)
-    const vetada = vetadas.find((v) => ` ${llano.replace(/[^a-z0-9/$€]+/g, ' ')} `.includes(` ${v} `))
-    if (vetada) falla(`"${vetada}" no se usa (en "${texto}")`)
-    if (/https?:|www\.|\.com|<|>/i.test(suelto)) falla(`enlace o etiqueta en "${texto}": se agregan solos`)
+    revisar(suelto)
     if (!nombrarElementos) {
       const palabras = new Set(llano.split(/[^a-z]+/))
       for (const e of Object.values(elementos)) {
@@ -50,7 +56,7 @@ export function crearTextos({ moneda, nombrarElementos = true, prohibidas = [], 
     }
     return marcar(texto, elementos)
   }
-  return { marcar, resolver }
+  return { marcar, resolver, texto: revisar }
 }
 // Palabras corrientes que también aparecen en nombres propios.
 const COMUNES = ['para', 'gran', 'rojo', 'roja', 'azul', 'negro', 'negra', 'blanco', 'blanca', 'dorado', 'dorada', 'entre', 'sobre', 'super', 'total', 'cambio', 'desde']
@@ -84,15 +90,15 @@ function dibujar(marca, cs, entra, v, letras) {
 // Largo en letras medias: M y W ocupan vez y media.
 const ancho = (s) => s.length + (s.match(/[mw]/gi)?.length ?? 0) * 0.5
 
-function titular(marca, lineas, resaltada, tinta, primera) {
+export function titular(marca, lineas, resaltada, tinta, primera, { y = 300, alto = 400 } = {}) {
   const largo = Math.max(...lineas.map((l, i) => ancho(l) + (i === resaltada ? 1 : 0)))
-  const cuerpo = Math.floor(Math.min(176, 740 / (marca.anchoLetra * largo), 400 / lineas.length))
-  return `<h1 style="left:120px;top:300px;font-size:${cuerpo}px;color:${tinta}">${lineas.map((l, i) =>
+  const cuerpo = Math.floor(Math.min(176, 740 / (marca.anchoLetra * largo), alto / lineas.length))
+  return `<h1 style="left:120px;top:${y}px;font-size:${cuerpo}px;color:${tinta}">${lineas.map((l, i) =>
     `<span class="${i === resaltada ? 'caja ' : ''}${primera ? (i === resaltada ? 'm-late' : '') : 'm-golpe'}" style="--t:${primera ? 1 : i * 0.12}s">${esc(l)}</span>`).join('<br>')}</h1>`
 }
 
 /** Capa a pantalla completa para animar un grupo; `centro` es el punto desde el que crece. */
-const capa = (html, clase, estilo = '', centro = '50% 55%') => `<div class="${clase}" style="position:absolute;inset:0;transform-origin:${centro};${estilo}">${html}</div>`
+export const capa = (html, clase, estilo = '', centro = '50% 55%') => `<div class="${clase}" style="position:absolute;inset:0;transform-origin:${centro};${estilo}">${html}</div>`
 /** La misma tarjeta, flotando en 3D sobre su propio centro. */
 const flotar = (marca) => {
   const [w, h] = cuadro(marca)

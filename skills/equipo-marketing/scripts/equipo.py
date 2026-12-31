@@ -193,8 +193,11 @@ class Equipo:
         ocupados = {datetime.fromisoformat(p["programadaPara"].replace("Z", "+00:00")).astimezone(self.zona).date()
                     for p in pedir(f"{self.url}?cuenta={urllib.parse.quote(self.cuenta)}&limite=100", cabeceras=cab)
                     if p.get("programadaPara") and not all(d.get("historia") for d in p.get("destinos") or [{}])}  # una historia no ocupa el día del reel
-        fecha = self.siguiente_hueco(ocupados, datetime.now(timezone.utc))
-        post = {**json.loads((d / "post.json").read_text(encoding="utf-8")), "programadaPara": fecha.isoformat()}
+        post, ahora = json.loads((d / "post.json").read_text(encoding="utf-8")), datetime.now(timezone.utc)
+        # Un video a pedido puede traer su hora; si ya pasó, toma el siguiente día libre como los demás.
+        pedida = datetime.fromisoformat(post["programadaPara"].replace("Z", "+00:00")).astimezone(self.zona) if post.get("programadaPara") else None
+        fecha = pedida if pedida and pedida > ahora else self.siguiente_hueco(ocupados, ahora)
+        post["programadaPara"] = fecha.isoformat()
         try:
             # La clave evita publicarlo dos veces si la respuesta se pierde y se vuelve a aprobar.
             pedir(self.url, json.dumps(post).encode(), {**cab, "Content-Type": "application/json", "Idempotency-Key": f"equipo-{self.cfg['proyecto']}-{id_}"})
