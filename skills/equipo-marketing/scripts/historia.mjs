@@ -22,14 +22,14 @@ Plantillas:
 - "hito": un momento con su "fecha" (hasta 18 caracteres) y 0 a 3 imágenes. Van en orden.
 - "cifra": un "numero" entero que sube contando, su "unidad" (hasta 16 caracteres) y 0 a 3 imágenes. El titular no repite el número.
 - "galeria": 2 a 5 imágenes juntas.
-- "logros": "items", de 3 a 5 textos de hasta 22 caracteres que se van marcando; 0 o 1 imagen.
+- "logros": "items", 3 o 4 textos de hasta 22 caracteres que se van marcando; 0 o 1 imagen.
 - "frase": solo palabras grandes, para un momento emotivo; 0 a 3 imágenes.
-- "cierre": siempre la última, sin imágenes. Es el mensaje final de la historia.
+- "cierre": siempre la última, sin imágenes. Es el mensaje final de la historia; su titular es una despedida que se entiende sola.
 
 Imágenes: las que empiezan con F son fotos y capturas de la historia, con su descripción en historia.json; úsalas en el momento que cuentan. Las que empiezan con E (${Object.keys(elementos).filter((k) => k[0] === 'E').join(', ') || 'ninguna'}) son del catálogo y solo acompañan: no digas cuáles son. No repitas la misma imagen en escenas seguidas.
 
 Reglas:
-- De ${segundos < 25 ? '4 a 5' : segundos < 40 ? '6 a 8' : '8 a 11'} escenas, con comienzo, avance, momento más alto y agradecimiento. Usa al menos 4 plantillas distintas${segundos < 25 ? '' : ', dos "hito" y una "cifra"'}.
+- De ${segundos < 25 ? '4 a 5' : segundos < 40 ? '6 a 8' : '8 a 11'} escenas, en orden de fechas: primero todos los "hito", del más antiguo al más nuevo; después cómo está hoy ("cifra"); al final, el agradecimiento. Cuenta el año entero, no solo un mes. Usa al menos 4 plantillas distintas${segundos < 25 ? '' : ', dos "hito" y una "cifra"'}.
 - Fondos: ${Object.keys(marca.fondos).join(', ')}; cambia de uno a otro.
 - Titular: 1 a 3 líneas de hasta 16 caracteres cada una.
 - Voz: hasta 120 caracteres por escena y entre ${Math.round(max * 0.72)} y ${max} en total. Frases cortas y completas, como habla la gente, en primera persona del plural. Dentro de una escena no repitas palabras. No leas el titular tal cual ni describas lo que hace la animación.
@@ -90,6 +90,7 @@ export function construirHistoria(p, imgs, { marca, textos, pedido, segundos }) 
     return s
   }
   const hitos = es.filter((e) => e.plantilla === 'hito').length
+  if (es.findLastIndex((e) => e.plantilla === 'hito') > es.findIndex((e) => e.plantilla === 'cifra') && es.some((e) => e.plantilla === 'cifra')) falla('las escenas "cifra" (cómo está hoy) van después del último "hito"')
   let hito = 0, antes = []
   const escenas = es.map((e, i) => {
     const n = `escena ${i + 1}`, rango = Object.hasOwn(PLANTILLAS, e.plantilla) ? PLANTILLAS[e.plantilla] : falla(`plantilla desconocida "${e.plantilla}"`)
@@ -117,7 +118,7 @@ export function construirHistoria(p, imgs, { marca, textos, pedido, segundos }) 
         <div class="num m-sube" style="left:120px;top:618px;font-size:${Math.floor(Math.min(74, 640 / (marca.anchoLetra * 1.1 * e.unidad?.length)))}px;color:${tinta};--t:.45s">${esc(limpio(e.unidad ?? '', `${n}, unidad`, 16))}</div>` + imagenes(marca, cs, {})
       efectos.push({ tipo: 'golpe', t: 1.3, vol: 0.7 })
     } else if (e.plantilla === 'logros') {
-      const items = Array.isArray(e.items) && e.items.length >= 3 && e.items.length <= 5 ? e.items.map((s) => limpio(s, `${n}, items`, 22)) : falla(`${n}: "logros" lleva "items", de 3 a 5 textos`)
+      const items = Array.isArray(e.items) && e.items.length >= 3 && e.items.length <= 4 ? e.items.map((s) => limpio(s, `${n}, items`, 22)) : falla(`${n}: "logros" lleva "items", 3 o 4 textos`)
       const letra = Math.floor(Math.min(50, 510 / (marca.anchoLetra * 1.25 * Math.max(...items.map((s) => s.length)))))
       html = titulo() + imagenes(marca, cs, { alto: 1370, escala: 0.7 }) + items.map((s, k) => {
         const t = 0.25 + k * 0.38
