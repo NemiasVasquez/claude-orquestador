@@ -26,3 +26,16 @@ export function cortar(pcm, pesos) {
   if (!trozos) return null;
   return trozos.map(([x, y]) => [Math.max(0, seg(x) - 0.08), seg(y) + 0.12]);
 }
+
+/** Escenas que empiezan con una muletilla suelta («je», «eh»): a veces la voz lee la marca de pausa. Es un sonido de menos de 0,3 s y un silencio, antes de la frase. */
+export function muletillas(pcm, trozos) {
+  return trozos.filter(([x, y]) => {
+    const m = pcm.subarray(Math.round(x * HZ), Math.round(y * HZ)), nivel = []
+    for (let i = 0; i + PASO <= m.length; i += PASO) { let s = 0; for (let j = i; j < i + PASO; j++) s += m[j] ** 2; nivel.push(Math.sqrt(s / PASO)); }
+    const umbral = Math.max(...nivel) * 0.08, suena = nivel.map((v) => v > umbral), a = suena.indexOf(true);
+    // El sonido puede tener dos golpes («je-je»): cuenta hasta el primer silencio de 0,13 s.
+    let fin = a;
+    while (fin < suena.length && suena.slice(fin, fin + 13).some(Boolean)) fin++;
+    return a >= 0 && fin - a <= 30 && fin + 13 < suena.length;
+  }).length;
+}

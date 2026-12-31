@@ -300,8 +300,8 @@ ${(cfg.marca.reglas ?? []).map((r) => `- ${r}\n`).join('')}- No afirmes nada que
         escribirGuion(marca, hechas, elementos)
         try { await motor(); break } catch (e) {
           if (marca.vivo && fallaBiblioteca(e)) marca = { ...marca, vivo: false } // el siguiente intento se escribe con las plantillas propias
-          if (!e.message.includes('REPITE') || k === VARIANTES - 1) throw e
-          log('  portada parecida a otra: pruebo otra composición')
+          if (!/REPITE|control de ritmo/.test(e.message) || k === VARIANTES - 1) throw e
+          log(e.message.includes('REPITE') ? '  portada parecida a otra: pruebo otra composición' : '  el video queda quieto: pruebo otra composición')
         }
       }
       break

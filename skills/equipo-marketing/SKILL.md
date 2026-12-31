@@ -76,6 +76,7 @@ Cualquier miembro del grupo puede aprobar: agrega solo a quienes deban decidir.
 - El espía trae 3 **formatos** que usan otras cuentas del nicho (gancho, qué se ve y cierre); el guionista adapta uno y dice cuál en `formato`.
 - Cada toma se usa **una vez por video** y dos escenas seguidas no comparten fondo.
 - No se puede abrir como los últimos 4 videos, ni usar más de una toma del último.
+- Cada toma lleva cámara y fondo vivos: el motor rechaza el video si algo queda quieto más de 1,5 s, y el turno lo intenta de nuevo.
 - Para sumar una toma, agrégala a `TOMAS` con otra composición, no con otro color: si se reconoce la maqueta de otra, no sirve. Mira la hoja de `--fotos`
   y corre `tomas.test.mjs`. `plantillas.mjs` queda solo para cuando no hay biblioteca.
 

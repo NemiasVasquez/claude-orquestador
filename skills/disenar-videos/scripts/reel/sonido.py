@@ -1,5 +1,5 @@
 """Música y efectos con la biblioteca privada de iPool23: python sonido.py pedido.json
-pedido: { carpeta, salida, dur, musica, desde, efectos: [{ tipo, t, vol }] }. Los nombres de nuestros efectos se traducen a los suyos."""
+pedido: { carpeta, salida, dur, musica, desde, efectos: [{ tipo, t, vol, dur?, texto? }] }. `teclado` suena de t a t+dur al ritmo del texto. Los nombres de nuestros efectos se traducen a los suyos."""
 import json, math, sys
 from pathlib import Path
 
@@ -20,6 +20,10 @@ if __name__ == "__main__":
         if tipo == "aire":
             if x["t"] > 0.1:
                 e.aire(x["t"], db=-15 + db)
+        elif tipo == "teclado":
+            import teclado
+
+            teclado.escribe(e.FX, x["t"], x["t"] + x.get("dur", 1), x.get("texto") or "x" * 20, -9 + db)
         else:
             e.sfx(tipo, x["t"], db)
     sf.write(str(Path(p["salida"]) / "musica.wav"), e.MU, e.SR)

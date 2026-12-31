@@ -50,7 +50,7 @@ cuánto). Transiciones: `corte`, `sube`, `desliza`, `circulo`, `funde`. Muestra:
 
 **Antes de diseñar un reel, trae la [biblioteca de iPool23](referencias/biblioteca-externa.md)** con `scripts/biblioteca.py` y el token de quien
 trabaja: sus componentes, música y efectos se dibujan dentro del guion (`biblioteca`, `lienzo` y `frente`). Sin token, sigue con este motor y
-dilo en la entrega. Nunca uses el token de otra persona ni copies la biblioteca a un repo.
+dilo en la entrega. **Con ella, cada video pasa su «Revisión en tres momentos»: antes, durante y al terminar.** Nunca uses el token de otra persona ni copies la biblioteca a un repo.
 
 ## Configuración del proyecto (obligatoria)
 

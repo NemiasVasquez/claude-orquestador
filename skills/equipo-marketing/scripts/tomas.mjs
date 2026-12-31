@@ -22,6 +22,12 @@ const titulo = (lineas, k, { px = 150, y = 440, alto = 230 } = {}) => {
 const cabe = (codigo, y, s = 0.84) => `g.save(); g.translate(${CENTRO},${y}); g.scale(${s},${s}); g.translate(-540,-${y}); ${codigo}; g.restore();`
 const brillo = (x, y, r, color, a) => `{const q=g.createRadialGradient(${x},${y},0,${x},${y},${r}); q.addColorStop(0,'rgba(${rgb(color)},${a})'); q.addColorStop(1,'rgba(${rgb(color)},0)'); g.fillStyle=q; g.fillRect(0,0,W,H)}`
 const PIEZA = "const pieza=(k,x,y,w,ro,e=1)=>con(x,y,e,()=>{ const i=IMG[k], h=Math.min(w*i.height/i.width,w*1.55); som(56,30,.42); rr(-w/2,-h/2,w,h,w*.07,'#fff'); sins(); foto(k,-w/2,-h/2,w,h,w*.07,{zy:0}) },ro);"
+/** Fondo con vida detrás de cada toma: ningún tramo puede quedar quieto. Tres distintos, que se turnan. c: color; f: fuerza. */
+const FONDOS = [
+  (c, f) => `for(let i=0;i<9;i++){ const m=(i+.5)/9*2-1, h=560*Math.sqrt(1-m*m*.8)*(1+.22*Math.sin(i*2.3+T*2.4)), y=1080+Math.sin(i*1.7+T*2.1)*110, q=g.createLinearGradient(0,y-h,0,y+h); q.addColorStop(0,'rgba(${c},0)'); q.addColorStop(.5,'rgba(${c},'+(${f}*(1-m*m*.5)).toFixed(2)+')'); q.addColorStop(1,'rgba(${c},0)'); g.fillStyle=q; g.fillRect(i*120-.5,y-h,121,h*2) }`,
+  (c, f) => `pasillo(${CENTRO},1080,${n2(f * 2)},{c:'${c}',v:.9}); polvo(30,${f},{c:'${c}',v:90});`,
+  (c, f) => `for(let i=0;i<4;i++){ const x=540+Math.cos(T*1.1+i*1.7)*460, y=1080+Math.sin(T*.9+i*2.3)*560, q=g.createRadialGradient(x,y,0,x,y,520); q.addColorStop(0,'rgba(${c},${f})'); q.addColorStop(1,'rgba(${c},0)'); g.fillStyle=q; g.fillRect(-90,-90,W+180,H+180) } polvo(46,${f},{c:'${c}',v:110});`
+]
 const letra = (l, x, y, k, t) => `con(${x},${y},rebo(${t},.4),()=>{ circ(0,0,62,'${k.acento}'); esc('${l}',0,30,84,'${k.sobre}',900,'center') });`
 
 const llano = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -74,7 +80,7 @@ export const TOMAS = {
     dibuja: ({ lineas }, k) => {
       const ini = lineas.map((_, i) => n2(0.35 + lineas.slice(0, i).join('').length / 24 + i * 0.12)), fin = lineas.map((l, i) => n2(ini[i] + l.length / 24 + 0.1))
       return {
-        lienzo: `camViva([],.02); ventana(${CENTRO},1070,740,800,()=>{ g.fillStyle='${k.oscuro}'; g.fillRect(0,0,900,900); ${lineas.map((l, i) => `teclear(${J(l)},56,${150 + i * 118},58,{a:${ini[i]},b:${i < lineas.length - 1 ? fin[i] : 999},c:'${i ? k.claro : k.fuerte}',v:24,barra:'${k.fuerte}'}); ${i < lineas.length - 1 ? `if(T>${fin[i]}) esc(${J(l)},56,${150 + i * 118},58,'${i ? k.claro : k.fuerte}',600);` : ''}`).join('')} },{dir:${J(k.dir)}})`,
+        lienzo: `ventana(${CENTRO},1070,740,800,()=>{ g.fillStyle='${k.oscuro}'; g.fillRect(0,0,900,900); ${lineas.map((l, i) => `teclear(${J(l)},56,${150 + i * 118},58,{a:${ini[i]},b:${i < lineas.length - 1 ? fin[i] : 999},c:'${i ? k.claro : k.fuerte}',v:24,barra:'${k.fuerte}'}); ${i < lineas.length - 1 ? `if(T>${fin[i]}) esc(${J(l)},56,${150 + i * 118},58,'${i ? k.claro : k.fuerte}',600);` : ''}`).join('')} },{dir:${J(k.dir)}})`,
         efectos: ini.map((t) => ({ tipo: 'clic', t }))
       }
     }
@@ -200,7 +206,7 @@ export function armarTomas(es, imgs, { marca, modo, texto, precio, dir, usadas =
     const montar = slabs.length ? `for(const q of ${J(slabs)}) if(!IMG['s_'+q]){ const i=IMG[q], c=document.createElement('canvas'), o=c.getContext('2d'), w=608, h=Math.min(860,Math.round(w*i.height/i.width)); c.width=640; c.height=h+126; o.fillStyle='${k.claro}'; o.fillRect(0,0,640,h+126); o.fillStyle='${k.fuerte}'; o.fillRect(16,16,608,78); o.fillStyle='${k.sobreFuerte}'; o.textAlign='center'; o.font='900 46px "${familia(marca)}"'; o.fillText(${J(String(marca.nombre ?? dir).toUpperCase())},320,71,570); const s=Math.min(608/i.width,h/i.height); o.drawImage(i,320-i.width*s/2,110+(h-i.height*s)/2,i.width*s,i.height*s); IMG['s_'+q]=c }` : ''
     return {
       fondo: k.fondo, transicion: i ? ['corte', 'circulo', 'corte', 'sube', 'corte', 'desliza'][(i + dia) % 6] : 'corte',
-      lienzo: `${montar} ${PIEZA} L('${k.fondo}')(); ${a.lienzo}`, ...(a.frente ? { frente: a.frente } : {}),
+      lienzo: `${montar} ${PIEZA} L('${k.fondo}')(); camViva([${a.efectos.filter((x) => x.tipo === 'golpe').map((x) => x.t)}],.05); ${FONDOS[(i + dia) % FONDOS.length](String(rgb(k.fondo === k.fuerte ? '#ffffff' : k.fuerte)), k.fondo === k.oscuro ? 0.42 : 0.5)} ${a.lienzo}`, ...(a.frente ? { frente: a.frente } : {}),
       html: (lineas.length ? titulo(lineas, k, { alto: a.alto, px: a.px }) : '') + (a.html ?? ''), efectos: [{ tipo: i ? 'aire' : 'golpe', t: 0, vol: 0.7 }, ...a.efectos]
     }
   })
