@@ -62,11 +62,13 @@ de Gemini, la voz también sale de ella. Una marca nueva se crea entera en el pa
 
 ### Desde la terminal
 
-Todo eso también lo hace un agente con el CLI que entrega el propio publicador (`<dirección>/cli/agencia.mjs`, Node 20, sin dependencias):
-`node agencia.mjs ayuda --json` lista los comandos, sus opciones y el permiso que piden. Empieza por `estado`: dice qué falta.
+Todo eso también lo hace un agente con el comando `agencia` (Node 20): `npm install -g <dirección del publicador>/cli/agencia.tgz`.
+`agencia ayuda --json` lista los comandos, sus opciones y el permiso que piden. Empieza por `agencia estado`: dice qué falta.
 
-- La llave la crea una persona en el panel, en «Conexión con agentes», para un solo proyecto. Va en `AGENCIA_LLAVE` desde el gestor de secretos
-  del proyecto; nunca como argumento, en el repo ni en el chat. Para trabajar basta el permiso `configurar`.
+- **Entrar:** ejecuta `agencia entrar` y dile a la persona el código que sale. Se abre el navegador y ella elige proyecto y permiso, y aprueba. No
+  apruebes tú esa pantalla. Para trabajar basta el permiso `configurar`.
+- **Servidor o tarea automática:** la persona crea la llave en el panel, en «Conexión con agentes», y va en `AGENCIA_LLAVE` desde el gestor de secretos
+  del proyecto; nunca como argumento, en el repo ni en el chat.
 - `--si` confirma lo que publica, aprueba o borra. Úsalo solo cuando la persona pidió **esa** acción: tener permiso `publicar` no es una aprobación.
 - Conectar redes, responder mensajes y manejar usuarios o llaves lo hace una persona en el panel.
 
