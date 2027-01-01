@@ -63,3 +63,28 @@
 @keyframes m-voltea { from { opacity: 0; transform: perspective(1700px) rotateY(-110deg) translateY(160px) scale(.7); } 35% { opacity: 1; } }
 /* Reflejo que recorre una carta: en un fondo degradado más grande que la capa. */
 @keyframes m-holo { from { background-position: 100% 100%; } to { background-position: 0 0; } }
+
+/* --- Cambios de estado: la pieza se transforma a la vista. Guía: referencias/transiciones.md --- */
+/* Palabra que se enfoca. Una por <span>, con --i = su orden; --paso: separación entre palabras. */
+.m-enfoca { --i: 0; --paso: .09s; display: inline-block; animation-name: m-enfoca; animation-delay: calc(var(--t) + var(--i) * var(--paso)); }
+@keyframes m-enfoca { from { opacity: 0; transform: translateY(.35em); filter: blur(14px); } }
+/* Se desenfoca y sube: el texto que deja su sitio. El nuevo entra con m-enfoca en la misma celda. */
+.m-desenfoca { --d: .3s; animation-name: m-desenfoca; animation-timing-function: ease-in; }
+@keyframes m-desenfoca { to { opacity: 0; transform: translateY(-.35em); filter: blur(14px); } }
+/* Dígito que rueda hasta --n (0 a 9). Elemento vacío, uno por cifra; el punto y el símbolo van aparte. */
+.m-rodillo { --n: 0; --d: 1.1s; position: relative; display: inline-block; line-height: 1; clip-path: inset(0); font-variant-numeric: tabular-nums; }
+.m-rodillo::after { content: "0"; visibility: hidden; }
+.m-rodillo::before { content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9"; white-space: pre; position: absolute; left: 0; top: 0; transform: translateY(calc((var(--n) + 10) * -1em)); animation: m-rodillo var(--d) var(--t) both cubic-bezier(.2, .9, .25, 1); }
+@keyframes m-rodillo { from { transform: translateY(0); } }
+/* Fila que se mueve a su nuevo puesto. Maqueta el orden final; --y: distancia desde el puesto anterior. */
+.m-ordena { --y: 0px; --d: .7s; animation-name: m-ordena; animation-timing-function: cubic-bezier(.6, 0, .2, 1); }
+@keyframes m-ordena { from { transform: translateY(var(--y)); } }
+/* Retrocede en la pila cuando otra pieza se pone delante. --y: cuánto asoma. */
+.m-atras { --y: -70px; animation-name: m-atras; }
+@keyframes m-atras { to { transform: translateY(var(--y)) scale(.92); filter: brightness(.6); } }
+/* La caja cambia de tamaño hasta el suyo; --ancho y --alto: los de partida. */
+.m-crece { --ancho: 0px; --alto: 0px; --d: .6s; overflow: hidden; animation-name: m-crece; }
+@keyframes m-crece { from { width: var(--ancho); height: var(--alto); } }
+/* Una luz recorre las letras; --luz: su color. */
+.m-destella { --luz: #fff; --d: 1.1s; background: linear-gradient(100deg, currentColor 42%, var(--luz) 50%, currentColor 58%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation-name: m-destella; animation-timing-function: ease-in-out; }
+@keyframes m-destella { to { background-position: 0 0; } }

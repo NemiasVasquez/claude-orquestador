@@ -5,6 +5,7 @@
 //   herramientas.mjs vigilar <url> [selector css] [--horas=24]             avisa si cambia (changedetection.io)
 //   herramientas.mjs vigilar                            lista lo vigilado y qué cambió
 //   herramientas.mjs ocr <imagen|pdf> <salida.txt> [idioma=es]             texto de un escaneo (PaddleOCR)
+//   herramientas.mjs transiciones [nombre | pulir]     recetas de movimiento para interfaces (transitions.dev); sin nombre, el catálogo
 //   herramientas.mjs desplegar <nombre> <carpeta-nueva>  descarga una del catálogo y dice cómo arrancarla
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -24,6 +25,8 @@ const CATALOGO = {
   crm: { repo: "trycompai/crm", v: "v1.16.0", para: "CRM con agente", pide: "Docker, Bun y un cliente OAuth de Google o Microsoft",
     pasos: ["copia .env.example a .env y pon BETTER_AUTH_SECRET (openssl rand -base64 32), ALLOWED_SIGN_IN y el OAuth del usuario", "si el puerto 5432 está ocupado, cámbialo en docker-compose.yml y en DATABASE_URL", "bun install", "docker compose up -d", "bun run db:deploy", "bun run dev   (http://localhost:3000)"] },
 };
+// Su licencia deja usar las recetas, no republicar la colección: se leen de su repo en un commit ya revisado y no se copian aquí.
+const TRANSICIONES = "https://raw.githubusercontent.com/Jakubantalik/transitions.dev/cc33d357f8b58122b30d722fd08468a16ca30716/skills";
 const CAJA = "orq-vigilante", PANEL = "http://127.0.0.1:5000";
 
 const fin = (m) => { console.error(m); process.exit(1); };
@@ -100,6 +103,21 @@ function ocr(origen, salida, idioma = "es") {
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 }
 
+async function transiciones(nombre) {
+  const traer = async (ruta) => {
+    const r = await fetch(`${TRANSICIONES}/${ruta}`, { signal: AbortSignal.timeout(20_000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status} en ${ruta}`);
+    return r.text();
+  };
+  if (nombre === "pulir") return console.log(await traer("transitions-polish/SKILL.md"));
+  const indice = await traer("transitions-dev/SKILL.md");
+  if (!nombre) return console.log(["Quick reference", "Decision rules", "Motion tokens"].map((t) => indice.match(new RegExp(`^## ${t}\\n[\\s\\S]*?(?=^## )`, "m"))?.[0] ?? "").join("\n"));
+  const fichas = [...new Set(indice.match(/\d\d-[a-z-]+\.md/g))], clave = nombre.toLowerCase();
+  const ficha = fichas.find((f) => f.slice(3, -3) === clave) ?? fichas.find((f) => f.includes(clave));
+  if (!ficha) throw new Error(`no hay receta "${nombre}". Hay: ${fichas.map((f) => f.slice(3, -3)).join(", ")}`);
+  console.log(await traer(`transitions-dev/${ficha}`));
+}
+
 function desplegar(nombre, carpeta) {
   const h = Object.hasOwn(CATALOGO, nombre ?? "") && CATALOGO[nombre];
   exigir(h && carpeta && !existsSync(carpeta), `Uso: desplegar <${Object.keys(CATALOGO).join(" | ")}> <carpeta-nueva>`);
@@ -114,9 +132,11 @@ if (!orden) {
   console.log(`leer      ${hay("uvx") ? "listo" : "falta uv"}`);
   console.log(`vigilar   ${hay("docker", ["info"]) ? "listo" : "abre o instala Docker"}`);
   console.log(`ocr       ${hay("uvx") ? "listo (la primera vez descarga el motor)" : "falta uv"}`);
+  console.log("transiciones listo");
   for (const [n, h] of Object.entries(CATALOGO)) console.log(`desplegar ${n} — ${h.para}. Pide: ${h.pide}`);
 } else if (orden === "leer") leer(...args);
 else if (orden === "vigilar") await vigilar(args);
 else if (orden === "ocr") ocr(...args);
+else if (orden === "transiciones") await transiciones(...args).catch((e) => { console.error(`transitions.dev: ${e.message}`); process.exitCode = 1; }); // process.exit tras un fetch revienta en Windows
 else if (orden === "desplegar") desplegar(...args);
-else fin(`No existe "${orden}": leer, vigilar, ocr o desplegar`);
+else fin(`No existe "${orden}": leer, vigilar, ocr, transiciones o desplegar`);
