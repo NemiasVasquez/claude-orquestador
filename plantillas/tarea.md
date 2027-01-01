@@ -19,6 +19,7 @@ Toma la primera opción que funcione completa: ¿hace falta? → ¿ya existe en 
 plataforma → dependencia ya instalada → una línea clara → el mínimo código. Nada de abstracciones ni opciones no
 pedidas; nunca recortes validación, manejo de errores, seguridad ni accesibilidad. Lógica nueva no trivial deja una
 prueba pequeña. En el reporte, una línea con lo que omitiste.
+<!-- UI con movimiento: pega aquí la receta elegida con guias/transiciones.md; el agente no la busca por su cuenta -->
 <!-- Skill de apoyo (agent-skills), si aplica: <nombre> — ver guias/skills-externas.md -->
 
 ## Criterios de aceptación

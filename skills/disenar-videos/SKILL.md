@@ -27,7 +27,8 @@ node <esta skill>/scripts/reel/reel.mjs <guion.mjs> <salida> [--musica=pista.mp3
 
 El guion exporta `{ id, fuentes, css, voz?, escenas: [{ id, dur | voz, html, fondo, transicion }] }`: cada escena es HTML y CSS, con las
 animaciones de `scripts/reel/movimiento.css` (`m-golpe`, `m-pop`, `m-gira`, `m-cuenta`, `m-traza`, `m-barre`…; `--t` = cuándo, `--d` =
-cuánto). Transiciones: `corte`, `sube`, `desliza`, `circulo`, `funde`. Muestra: `scripts/reel/ejemplo.mjs`.
+cuánto). Transiciones: `corte`, `sube`, `desliza`, `circulo`, `funde`. Muestras: `scripts/reel/ejemplo.mjs` y `scripts/reel/ejemplo-movimientos.mjs`.
+Para que una pieza **cambie** en vez de desaparecer (texto, cifra, orden de una lista, tamaño): [referencias/transiciones.md](referencias/transiciones.md).
 
 - **No genera el video** si un texto o un `[data-clave]` queda bajo la interfaz de la red, dos textos se enciman o la letra mide menos de
   32 px. Marca con `data-clave="nombre"` las imágenes que deben verse enteras y con `data-decorativo` lo que puede taparse.
@@ -123,6 +124,7 @@ referencia aprobado, no sirve.
 ## Referencias
 
 - `referencias/guiones.md`: 11 estructuras de reel y las reglas del gancho y el cierre. **Se lee siempre.**
+- `referencias/transiciones.md`: qué movimiento usar según lo que cambia, con ideas de transitions.dev.
 - `referencias/zonas-seguras.md`: medidas por red con su fuente. **Se lee siempre.**
 - `scripts/reel/`: motor de reels, animaciones, zonas y ejemplo.
 - `referencias/guias.md` y `scripts/guia/`: videos guía con voz grabados de la app real.

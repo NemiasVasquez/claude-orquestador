@@ -382,7 +382,7 @@ function enPagina({ escenas, zona, clips, CRUCE, W, H, FPS }) {
       }
     }
     // Un número que cuenta se dibuja con ::after: no tiene nodo de texto que medir.
-    for (const el of secciones[i].querySelectorAll("[data-clave], .m-cuenta")) if (visible(el)) medir(el, el.getBoundingClientRect(), el.dataset.clave || el.className);
+    for (const el of secciones[i].querySelectorAll("[data-clave], .m-cuenta, .m-rodillo")) if (visible(el)) medir(el, el.getBoundingClientRect(), el.dataset.clave || el.className);
     return fallos;
   };
 }
@@ -429,7 +429,7 @@ try {
     const textos = [...document.querySelector(".escena").querySelectorAll("*")].filter((e) => !e.closest("[data-decorativo]") && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
     const mayor = textos.sort((a, b) => parseFloat(getComputedStyle(b).fontSize) - parseFloat(getComputedStyle(a).fontSize))[0];
     let o = 1;
-    for (let e = mayor; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e); o *= Number(c.opacity); if (c.filter.includes("blur") || c.clipPath !== "none") o = 0; }
+    for (let e = mayor; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e); o *= Number(c.opacity); if (/blur\((?!0px)/.test(c.filter) || c.clipPath !== "none") o = 0; }
     return !mayor || o < 0.9 ? mayor?.textContent.trim() ?? "(sin texto)" : "";
   });
   // Una historia o un post puede ser solo imagen; un reel, no.

@@ -8,6 +8,7 @@ fijas en el script: es código de terceros.
 | `leer` | [Scrapling](https://github.com/D4Vinci/Scrapling), BSD-3 | Necesitas el texto de una página sin gastar tokens en HTML | La página se arma con JavaScript: navegador |
 | `vigilar` | [changedetection.io](https://github.com/dgtlmoon/changedetection.io), Apache-2.0 | Hay que enterarse de cambios en una web | Basta con mirarla una vez |
 | `ocr` | [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), Apache-2.0 | El PDF o la foto no trae texto | `markitdown` ya saca el texto |
+| `transiciones` | [transitions.dev](https://transitions.dev), gratis para usar en proyectos; no se republica la colección | Una interfaz necesita movimiento ([transiciones.md](transiciones.md)) | El proyecto ya tiene esa animación |
 | `desplegar maquetar` | [ai-website-cloner-template](https://github.com/JCodesMore/ai-website-cloner-template), MIT | Migrar una web, recuperar su código o estudiar su maquetación | El proyecto ya existe: aplica solo su método |
 | `desplegar presentacion` | [ppt-master](https://github.com/hugohe3/ppt-master), MIT | La presentación pide diseño, animación o narración | Es sencilla: `python-pptx` ([documentos.md](documentos.md)) |
 | `desplegar open-seo` | [open-seo](https://github.com/every-app/open-seo), MIT | Faltan volumen, dificultad, posiciones o enlaces | Alcanza con Search Console, Bing y el auditor |

@@ -54,7 +54,7 @@ const espera = async (nombre, corrida, codigo, mensaje) => {
 try {
   // De 3 en 3: cada caso abre un navegador.
   const cola = casos.map(([nombre, html, codigo, mensaje, mas]) => () => espera(nombre, reel(guion(nombre.replace(" ", "-"), html, mas), "--fotos", "--sin-voz"), codigo, mensaje));
-  cola.push(() => espera("video", reel(join(aqui, "ejemplo.mjs"), "--sin-voz"), 0, ""), () => espera("frase enredada", reel(guion("enredada", p(""), { voz: { proveedor: "google" } }, "¿Cuántas de estas pagan una de estas?"), "--fotos"), 1, "repite «estas»"),
+  cola.push(() => espera("video", reel(join(aqui, "ejemplo.mjs"), "--sin-voz"), 0, ""), () => espera("movimientos", reel(join(aqui, "ejemplo-movimientos.mjs"), "--fotos", "--sin-voz"), 0, ""), () => espera("frase enredada", reel(guion("enredada", p(""), { voz: { proveedor: "google" } }, "¿Cuántas de estas pagan una de estas?"), "--fotos"), 1, "repite «estas»"),
     () => espera("subtitulo encima", conVoz("encima", p("") + `<svg width="600" height="1300" style="position:absolute;left:120px;top:0"></svg>`), 1, "subtítulo encima de svg"),
     () => espera("lupa recortada", conVoz("lupa", p("") + `<div style="position:absolute;left:300px;top:850px;width:400px;height:300px;overflow:hidden"><svg width="600" height="1300" style="position:absolute;top:-600px"></svg></div>`, { subsY: 650 }), 0, ""),
     () => espera("subtitulo limpio", conVoz("limpio", p("") + `<svg width="600" height="400" style="position:absolute;left:120px;top:800px"></svg>`, { subsY: 650 }), 0, ""),

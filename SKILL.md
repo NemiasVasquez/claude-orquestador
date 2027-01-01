@@ -49,6 +49,7 @@ herramienta, úsala y dile cuál usaste. Antes, lee [guias/herramientas.md](guia
 | Leer una página pública o comparar a un competidor | `leer <url> <salida.md>` |
 | Saber cuándo cambia una página, un precio o una fuente | `vigilar <url> [css]` |
 | Texto de un escaneo o una foto | `ocr <imagen\|pdf> <salida.txt>` |
+| Diseñar o mejorar una interfaz: menús, ventanas, pestañas, avisos, botones, cargas, cifras que cambian | `transiciones [nombre]`, con [guias/transiciones.md](guias/transiciones.md) |
 | Rehacer, migrar o estudiar la maquetación de una web | `desplegar maquetar <carpeta>` |
 | Presentación con diseño, animación o narración | `desplegar presentacion <carpeta>` |
 | Volumen de palabras clave, posiciones, enlaces | `desplegar open-seo <carpeta>` (de pago: pregunta antes) |
